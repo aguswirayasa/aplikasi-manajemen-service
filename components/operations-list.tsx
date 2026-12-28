@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Banknote,
   Check,
   CircleAlert,
   CreditCard,
@@ -52,6 +53,7 @@ import {
 import {
   completeRepairAction,
   deleteRepairAction,
+  payRepairAction,
 } from "@/lib/server/actions/repairs";
 import {
   deleteManualCashAction,
@@ -65,6 +67,7 @@ import type { OperationActionResult } from "@/lib/server/actions/operation-resul
 import type { Actor } from "@/server/access";
 import type { BranchOption } from "@/lib/server/queries/operations";
 import { formatMoney } from "@/lib/format-money";
+import { SERVICE_STATUS_LABELS, serviceStatusLabel } from "@/lib/service-status";
 
 export type OperationKind = "sales" | "repairs" | "topups" | "returns" | "receivables" | "cashIn" | "cashOut";
 export type OperationRecord = { id: number; [key: string]: unknown };
@@ -111,8 +114,7 @@ function statusLabel(value: unknown): string {
   const status = String(value ?? "").toLowerCase();
   if (status === "lunas") return "Lunas";
   if (status === "kasbon") return "Kasbon";
-  if (status === "proses") return "Proses";
-  if (status === "selesai") return "Selesai";
+  if (status in SERVICE_STATUS_LABELS) return serviceStatusLabel(status);
   if (status === "pelanggan") return "Pelanggan";
   if (status === "supplier") return "Supplier";
   if (status === "manual") return "Manual";
@@ -121,7 +123,7 @@ function statusLabel(value: unknown): string {
 
 function statusBadge(value: unknown) {
   const status = String(value ?? "").toLowerCase();
-  return <Badge variant={status === "kasbon" || status === "proses" ? "secondary" : status === "selesai" || status === "lunas" ? "default" : "outline"}>{statusLabel(value)}</Badge>;
+  return <Badge variant={status === "kasbon" || status === "proses" ? "secondary" : status === "dibayar" || status === "lunas" ? "default" : "outline"}>{statusLabel(value)}</Badge>;
 }
 
 function titleOf(kind: OperationKind, row: OperationRecord): string {
@@ -256,7 +258,7 @@ export function OperationList({
             <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,220px)_minmax(0,180px)_minmax(0,180px)]">
               <Field><FieldLabel htmlFor={"search-" + kind}>Cari</FieldLabel><div className="flex gap-2"><Input id={"search-" + kind} name="search" defaultValue={search} placeholder="Nota, pelanggan, atau keterangan…" /><Button type="submit" variant="secondary" aria-label="Cari"><Search data-icon="inline-start" />Cari</Button></div></Field>
               {actor.role === "admin" ? <Field><FieldLabel htmlFor={"branch-" + kind}>Cabang</FieldLabel><NativeSelect id={"branch-" + kind} className="w-full" name="cabang_id" defaultValue={branchId ? String(branchId) : ""}><NativeSelectOption value="">Semua cabang</NativeSelectOption>{branches.map((branch) => <NativeSelectOption key={branch.id} value={String(branch.id)}>{branch.nama}</NativeSelectOption>)}</NativeSelect></Field> : null}
-              {kind === "sales" || kind === "repairs" ? <Field><FieldLabel htmlFor={"status-" + kind}>Status</FieldLabel><NativeSelect id={"status-" + kind} className="w-full" name="status" defaultValue={initialStatus}><NativeSelectOption value="">Semua status</NativeSelectOption>{kind === "sales" ? <><NativeSelectOption value="lunas">Lunas</NativeSelectOption><NativeSelectOption value="kasbon">Kasbon</NativeSelectOption></> : <><NativeSelectOption value="proses">Proses</NativeSelectOption><NativeSelectOption value="selesai">Selesai</NativeSelectOption></>}</NativeSelect></Field> : null}
+              {kind === "sales" || kind === "repairs" ? <Field><FieldLabel htmlFor={"status-" + kind}>Status</FieldLabel><NativeSelect id={"status-" + kind} className="w-full" name="status" defaultValue={initialStatus}><NativeSelectOption value="">Semua status</NativeSelectOption>{kind === "sales" ? <><NativeSelectOption value="lunas">Lunas</NativeSelectOption><NativeSelectOption value="kasbon">Kasbon</NativeSelectOption></> : <>{Object.entries(SERVICE_STATUS_LABELS).map(([value, label]) => <NativeSelectOption key={value} value={value}>{label}</NativeSelectOption>)}</>}</NativeSelect></Field> : null}
               {kind === "returns" ? <Field><FieldLabel htmlFor="return-type">Tipe retur</FieldLabel><NativeSelect id="return-type" className="w-full" name="type" defaultValue={initialType}><NativeSelectOption value="">Semua tipe</NativeSelectOption><NativeSelectOption value="pelanggan">Pelanggan</NativeSelectOption><NativeSelectOption value="supplier">Supplier</NativeSelectOption></NativeSelect></Field> : null}
               <div className="grid grid-cols-2 gap-2"><Field><FieldLabel htmlFor={"from-" + kind}>Dari</FieldLabel><Input id={"from-" + kind} name="from" type="date" defaultValue={from} /></Field><Field><FieldLabel htmlFor={"to-" + kind}>Sampai</FieldLabel><Input id={"to-" + kind} name="to" type="date" defaultValue={to} /></Field></div>
             </div>
@@ -287,7 +289,7 @@ export function OperationList({
 
 function OperationActions({ kind, row, actor, onDetail, onDelete, compact = false }: { kind: OperationKind; row: OperationRecord; actor: Actor; onDetail: () => void; onDelete: () => void; compact?: boolean }) {
   const canDelete = actor.role === "admin" && (kind === "cashIn" || kind === "cashOut" ? Boolean(row.deletable) : true);
-  const canEdit = (kind === "repairs" && (String(row.status).toLowerCase() !== "selesai" || actor.role === "admin")) || kind === "topups" || kind === "receivables";
+  const canEdit = (kind === "repairs" && (String(row.status).toLowerCase() === "proses" || actor.role === "admin")) || kind === "topups" || kind === "receivables";
   return <div className={"flex flex-wrap items-center justify-end gap-1 " + (compact ? "max-w-24" : "")}><Button variant="ghost" size={compact ? "icon" : "sm"} onClick={onDetail} aria-label={"Lihat " + titleOf(kind, row)} data-testid="operation-detail-button"><Eye aria-hidden="true" />{compact ? null : "Lihat"}</Button>{canEdit ? <Button variant="ghost" size={compact ? "icon" : "sm"} nativeButton={false} render={<Link href={"/" + routeNames[kind] + "/tambah?id=" + row.id} />} aria-label={"Edit " + titleOf(kind, row)}><Edit3 aria-hidden="true" />{compact ? null : "Edit"}</Button> : null}{kind === "sales" || kind === "repairs" ? <Button variant="ghost" size={compact ? "icon" : "sm"} nativeButton={false} render={<Link href={"/" + routeNames[kind] + "/cetak/" + row.id} target="_blank" />} aria-label="Cetak nota"><Printer aria-hidden="true" />{compact ? null : "Cetak"}</Button> : null}{canDelete ? <Button variant="ghost" size={compact ? "icon" : "sm"} onClick={onDelete} aria-label={"Hapus " + titleOf(kind, row)}><Trash2 aria-hidden="true" />{compact ? null : "Hapus"}</Button> : null}</div>;
 }
 
@@ -344,9 +346,21 @@ export function DetailBody({ kind, detail, actor, onDelete, onComplete, onRefres
   const [actionError, setActionError] = useState<string | null>(null);
   const [paymentKey, setPaymentKey] = useState(newKey);
   const [paymentPending, startPayment] = useTransition();
+  const [statusPending, startStatusChange] = useTransition();
+  const serviceStatus = String(detail.status).toLowerCase();
   const items = Array.isArray(detail.items) ? detail.items as OperationRecord[] : Array.isArray(detail.parts) ? detail.parts as OperationRecord[] : [];
   const jasa = Array.isArray(detail.jasa) ? detail.jasa as OperationRecord[] : [];
   const payments = Array.isArray(detail.payments) ? detail.payments as OperationRecord[] : [];
+
+  function changeStatus(action: typeof completeRepairAction | typeof payRepairAction) {
+    setActionError(null);
+    startStatusChange(async () => {
+      const result = await action({ id: detail.id, operationKey: newKey() });
+      if (!result.ok) setActionError(result.message);
+      onRefresh();
+      onComplete();
+    });
+  }
 
   function submitPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -364,7 +378,7 @@ export function DetailBody({ kind, detail, actor, onDelete, onComplete, onRefres
     });
   }
 
-  return <div className="flex flex-col gap-5"><div className="grid grid-cols-2 gap-4 rounded-lg border border-border bg-muted/20 p-4 sm:grid-cols-3"><Summary label="Tanggal" value={dateValue(detail.date)} /><Summary label="Cabang" value={readValue(detail, "branchName")} /><Summary label="Pelanggan" value={readValue(detail, "customer")} />{kind === "repairs" ? <><Summary label="Status" value={statusLabel(detail.status)} /><Summary label="Nomor HP" value={readValue(detail, "phone")} /><Summary label="Teknisi" value={readValue(detail, "technicianName")} /><Summary label="Keluhan" value={readValue(detail, "problem")} /></> : null}<Summary label="Total" value={kind === "topups" ? moneyValue(detail, "sellingPrice") : moneyValue(detail, "total")} /><Summary label="Sisa" value={moneyValue(detail, "remaining")} /></div><div className="flex flex-wrap gap-2">{kind === "repairs" ? <><Button variant="secondary" disabled={String(detail.status).toLowerCase() === "selesai"} onClick={async () => { const result = await completeRepairAction({ id: detail.id, operationKey: newKey() }); if (!result.ok) setActionError(result.message); else { onRefresh(); onComplete(); } }}><Check data-icon="inline-start" />Selesaikan service</Button>{(actor.role === "admin" || String(detail.status).toLowerCase() !== "selesai") ? <Button variant="outline" nativeButton={false} render={<Link href={"/service/tambah?id=" + detail.id} />}><Edit3 data-icon="inline-start" />Edit</Button> : null}</> : null}{kind === "topups" || kind === "receivables" ? <Button variant="outline" nativeButton={false} render={<Link href={"/" + routeNames[kind] + "/tambah?id=" + detail.id} />}><Edit3 data-icon="inline-start" />Edit</Button> : null}{kind === "sales" || kind === "repairs" ? <Button variant="outline" nativeButton={false} render={<Link href={"/" + routeNames[kind] + "/cetak/" + detail.id} target="_blank" />}><Printer data-icon="inline-start" />Cetak</Button> : null}{kind === "receivables" ? <Button variant="outline" nativeButton={false} render={<Link href={"/piutang/history/" + detail.id} target="_blank" />}><CreditCard data-icon="inline-start" />Riwayat pembayaran</Button> : null}{actor.role === "admin" && kind !== "receivables" && kind !== "cashIn" && kind !== "cashOut" ? <Button variant="destructive" onClick={onDelete}><Trash2 data-icon="inline-start" />Hapus</Button> : null}</div>{actionError ? <Alert variant="destructive" role="alert"><CircleAlert aria-hidden="true" /><AlertDescription>{actionError}</AlertDescription></Alert> : null}{kind === "receivables" && moneyValue(detail, "remaining") !== "Rp 0" ? <form onSubmit={submitPayment} className="rounded-lg border border-primary/20 bg-secondary/35 p-4" data-testid="payment-form"><div className="flex items-center gap-2 text-sm font-semibold"><CreditCard aria-hidden="true" />Tambah pembayaran</div><div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end"><Field className="flex-1"><FieldLabel htmlFor="payment-amount">Nominal pembayaran</FieldLabel><Input id="payment-amount" type="number" inputMode="decimal" min="0.01" step="0.01" value={payment} onChange={(event) => setPayment(event.target.value)} required /></Field><Button type="submit" disabled={paymentPending}>{paymentPending ? <LoaderCircle className="animate-spin" /> : <Check />}Bayar</Button></div>{paymentError ? <p className="mt-2 text-sm text-destructive" role="alert">{paymentError}</p> : null}</form> : null}{items.length ? <DetailLines heading={kind === "repairs" ? "Sparepart service" : "Item transaksi"} rows={items} moneyKey="subtotal" quantity /> : null}{jasa.length ? <DetailLines heading="Jasa" rows={jasa} moneyKey="price" /> : null}{payments.length ? <PaymentLines saleId={detail.id} rows={payments} onRefresh={onRefresh} onComplete={onComplete} /> : null}{kind === "returns" ? <div className="rounded-lg border border-border p-4 text-sm"><p><strong>Referensi:</strong> {readValue(detail, "referenceType")} #{readValue(detail, "referenceId")}</p><p className="mt-2"><strong>Keterangan:</strong> {readValue(detail, "note")}</p></div> : null}{kind === "topups" ? <div className="rounded-lg border border-border p-4 text-sm"><p><strong>Wallet:</strong> {readValue(detail, "walletName")}</p><p className="mt-2"><strong>Nominal:</strong> {moneyValue(detail, "nominal")}</p><p className="mt-2"><strong>Modal server / biaya wallet:</strong> {moneyValue(detail, "cost")}</p><p className="mt-2"><strong>Biaya admin:</strong> {moneyValue(detail, "adminFee")}</p></div> : null}</div>;
+  return <div className="flex flex-col gap-5"><div className="grid grid-cols-2 gap-4 rounded-lg border border-border bg-muted/20 p-4 sm:grid-cols-3"><Summary label="Tanggal" value={dateValue(detail.date)} /><Summary label="Cabang" value={readValue(detail, "branchName")} /><Summary label="Pelanggan" value={readValue(detail, "customer")} />{kind === "repairs" ? <><Summary label="Status" value={statusLabel(detail.status)} /><Summary label="Nomor HP" value={readValue(detail, "phone")} /><Summary label="Teknisi" value={readValue(detail, "technicianName")} /><Summary label="Keluhan" value={readValue(detail, "problem")} /></> : null}<Summary label="Total" value={kind === "topups" ? moneyValue(detail, "sellingPrice") : moneyValue(detail, "total")} /><Summary label="Sisa" value={moneyValue(detail, "remaining")} /></div><div className="flex flex-wrap gap-2">{kind === "repairs" ? <><Button variant="secondary" disabled={statusPending || serviceStatus !== "proses"} onClick={() => changeStatus(completeRepairAction)}><Check data-icon="inline-start" />Selesaikan service</Button><Button disabled={statusPending || serviceStatus !== "selesai"} onClick={() => changeStatus(payRepairAction)}><Banknote data-icon="inline-start" />Tandai sudah dibayar</Button>{(actor.role === "admin" || serviceStatus === "proses") ? <Button variant="outline" nativeButton={false} render={<Link href={"/service/tambah?id=" + detail.id} />}><Edit3 data-icon="inline-start" />Edit</Button> : null}</> : null}{kind === "topups" || kind === "receivables" ? <Button variant="outline" nativeButton={false} render={<Link href={"/" + routeNames[kind] + "/tambah?id=" + detail.id} />}><Edit3 data-icon="inline-start" />Edit</Button> : null}{kind === "sales" || kind === "repairs" ? <Button variant="outline" nativeButton={false} render={<Link href={"/" + routeNames[kind] + "/cetak/" + detail.id} target="_blank" />}><Printer data-icon="inline-start" />Cetak</Button> : null}{kind === "receivables" ? <Button variant="outline" nativeButton={false} render={<Link href={"/piutang/history/" + detail.id} target="_blank" />}><CreditCard data-icon="inline-start" />Riwayat pembayaran</Button> : null}{actor.role === "admin" && kind !== "receivables" && kind !== "cashIn" && kind !== "cashOut" ? <Button variant="destructive" onClick={onDelete}><Trash2 data-icon="inline-start" />Hapus</Button> : null}</div>{actionError ? <Alert variant="destructive" role="alert"><CircleAlert aria-hidden="true" /><AlertDescription>{actionError}</AlertDescription></Alert> : null}{kind === "receivables" && moneyValue(detail, "remaining") !== "Rp 0" ? <form onSubmit={submitPayment} className="rounded-lg border border-primary/20 bg-secondary/35 p-4" data-testid="payment-form"><div className="flex items-center gap-2 text-sm font-semibold"><CreditCard aria-hidden="true" />Tambah pembayaran</div><div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end"><Field className="flex-1"><FieldLabel htmlFor="payment-amount">Nominal pembayaran</FieldLabel><Input id="payment-amount" type="number" inputMode="decimal" min="0.01" step="0.01" value={payment} onChange={(event) => setPayment(event.target.value)} required /></Field><Button type="submit" disabled={paymentPending}>{paymentPending ? <LoaderCircle className="animate-spin" /> : <Check />}Bayar</Button></div>{paymentError ? <p className="mt-2 text-sm text-destructive" role="alert">{paymentError}</p> : null}</form> : null}{items.length ? <DetailLines heading={kind === "repairs" ? "Sparepart service" : "Item transaksi"} rows={items} moneyKey="subtotal" quantity /> : null}{jasa.length ? <DetailLines heading="Jasa" rows={jasa} moneyKey="price" /> : null}{payments.length ? <PaymentLines saleId={detail.id} rows={payments} onRefresh={onRefresh} onComplete={onComplete} /> : null}{kind === "returns" ? <div className="rounded-lg border border-border p-4 text-sm"><p><strong>Referensi:</strong> {readValue(detail, "referenceType")} #{readValue(detail, "referenceId")}</p><p className="mt-2"><strong>Keterangan:</strong> {readValue(detail, "note")}</p></div> : null}{kind === "topups" ? <div className="rounded-lg border border-border p-4 text-sm"><p><strong>Wallet:</strong> {readValue(detail, "walletName")}</p><p className="mt-2"><strong>Nominal:</strong> {moneyValue(detail, "nominal")}</p><p className="mt-2"><strong>Modal server / biaya wallet:</strong> {moneyValue(detail, "cost")}</p><p className="mt-2"><strong>Biaya admin:</strong> {moneyValue(detail, "adminFee")}</p></div> : null}</div>;
 }
 
 function PaymentLines({ saleId, rows, onRefresh, onComplete }: { saleId: number; rows: OperationRecord[]; onRefresh: () => void; onComplete: () => void }) {

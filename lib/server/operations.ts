@@ -174,8 +174,8 @@ export async function assertScopedBranch(tx: Tx, actor: Actor, branchId: number)
   if (current.role !== "admin" && current.branchId !== branchId) notFound();
 }
 
-/** Teknisi only records, updates, and completes service; every other mutation is admin-only. */
-const TECHNICIAN_OPERATIONS = new Set(["repair.create", "repair.edit", "repair.complete"]);
+/** Teknisi only records, updates, completes, and marks service as paid; every other mutation is admin-only. */
+const TECHNICIAN_OPERATIONS = new Set(["repair.create", "repair.edit", "repair.complete", "repair.pay"]);
 
 export async function runOperation<T>(
   actor: Actor,

@@ -32,7 +32,7 @@ The rehearsal and operational databases were not opened.
 | R3 | e2e/reports-print.spec.ts — dashboard refreshes its timestamp on the 30-second timer and preserves branch; accelerates only the browser timer and polls the server timestamp while cabang_id remains selected. |
 | R2 | e2e/reports-print.spec.ts — sale and service receipts stay shell-free in print media; covers both print routes at mobile/desktop widths in emulated print media. |
 | L1 | e2e/release.spec.ts — ten authenticated clients meet the local read latency target; covers health, authenticated reads, and ten-client local concurrency. |
-| U | Vitest evidence in tests/auth*.test.ts, tests/access.test.ts, tests/master*.test.ts, tests/sales.test.ts, tests/repairs.test.ts, tests/topups.test.ts, tests/finance.test.ts, tests/reports.test.ts, tests/report-parity.test.ts, tests/migration.test.ts, and tests/restore-check.test.ts. |
+| U | Vitest evidence in tests/auth*.test.ts, tests/access.test.ts, tests/master*.test.ts, tests/sales.test.ts, tests/repairs.test.ts, tests/topups.test.ts, tests/finance.test.ts, tests/reports.test.ts, tests/report-refund.test.ts, tests/migration.test.ts, and tests/restore-check.test.ts. |
 
 ## F01-F14 requirements
 
@@ -43,13 +43,13 @@ The rehearsal and operational databases were not opened.
 | F03 — Cabang and Users CRUD, search, paging, activation, assignment, and three-record cap | /cabang and /users sheets, search, branch/role selects, active checkboxes, pagination | W1 requires every Cabang/User control at all four widths and a real User page 2 while asserting Cabang has no pagination under its three-record cap; W2/W3 commit CRUD/activation/assignment and safe-dialog paths; W5 covers back navigation; U covers cap/concurrency | PASS |
 | F04 — customer/sparepart/jasa/wallet forms, filters, paging, safe deletion, branch uniqueness, and referenced protection | /pelanggan, /sparepart, /jasa, /wallet sheets, filters, pagination, dialogs, barcode and wallet-balance fields | W1 requires every rendered control and real page 2 on each route at all four widths; W2/W3 commit CRUD, scanner, validation and referenced-delete paths; W4 covers role/branch restrictions; U covers uniqueness and paging data behavior | PASS |
 | F05 — multi-item sale, duplicate aggregation, stock/discount, lunas/kasbon-DP, detail, receipt, and reversal | /penjualan/tambah fields; /penjualan detail, Hapus, print; /penjualan/detail/[id] | T1, T2, T3, U sales tests | PASS |
-| F06 — repair intake, technician/jasa/part lines, stock deduction, completion, detail, receipt, and completed-edit cash correction | /service/tambah; /service detail, Edit, Selesaikan service, Hapus, Cetak; /service/detail/[id] | T1 leaves Teknisi unassigned on intake, completes the service, switches to admin, edits the completed service, verifies the detail/problem and total change, and verifies the linked service cash amount is corrected and protected; T4 exercises technician select/jasa/line controls at all widths; U covers stock and repair invariants | PASS |
+| F06 — repair intake, technician/jasa/part lines, stock deduction, completion, detail, receipt, and completed-edit cash correction | /service/tambah; /service detail, Edit, Selesaikan service, Tandai sudah dibayar, Hapus, Cetak; /service/detail/[id] | T1 leaves Teknisi unassigned on intake, completes the service without cash, marks it paid, switches to admin, edits the paid service, verifies the detail/problem and total change, and verifies the linked service cash amount is corrected and protected; T4 exercises technician select/jasa/line controls at all widths; U covers stock and repair invariants | PASS |
 | F07 — top-up nominal/cost/price, signed admin fee, and atomic edit/delete reversal | /topup/tambah; /topup detail, Edit, Hapus; /topup/detail/[id] | T1, U topups tests | PASS |
 | F08 — atomic wallet refill, equal protected cash-out, and no balance-changing definition edit | /wallet refill form; /kas-keluar protected Refill Wallet row; wallet edit sheet | T1, W1, W4, U topups/master tests | PASS |
 | F09 — customer refund and supplier return, optional reference/notes, stock/cash reversal | /retur/tambah type/reference/part/quantity/value/note; /retur detail and Hapus; /retur/detail/[id] | T1, U finance tests | PASS |
 | F10 — manual itemless receivable, total/DP edits, installments, history, payment edit/delete, and deletion | /piutang/tambah; /piutang detail/payment form/Hapus; /piutang/history/[id]; /piutang/detail/[id] | T1, T2, U finance tests | PASS |
 | F11 — permitted manual cash-in/out deletion and protected automatic source cash | /kas-masuk/tambah, /kas-keluar/tambah, list Hapus controls, source-linked rows | T1 directly checks protected sale, service, top-up, payment, refund, and wallet-refill rows alongside manual cash deletion; T2 checks manual cash-out pending/cancel/delete; U covers source-link invariants | PASS |
-| F12 — daily/monthly report, branch/date filters, semicolon CSV, and stock valuation | /laporan type/date/branch controls, Tampilkan, Unduh CSV; /laporan/export | R1, U reports/report-parity tests | PASS |
+| F12 — daily/monthly report, branch/date filters, semicolon CSV, and stock valuation | /laporan type/date/branch controls, Tampilkan, Unduh CSV; /laporan/export | R1, U reports/report-refund tests | PASS |
 | F13 — barcode camera/image scan, typed fallback, branch-aware lookup, and shell-free receipts | /sparepart and /penjualan/tambah scanners; scan API; sale/service print routes | W2, W4, T1, R2 | PARTIAL |
 | F14 — complete migration of records/text/snapshots, anomaly reporting, and target-schema parity | migration/inspection/reconcile CLIs and file-backed schema; no UI destination | U migration/restore/parity tests; production reconciliation is outside this audit | PARTIAL |
 
@@ -111,6 +111,7 @@ clickable destinations.
 | /kas-masuk/tambah | Manual cash-in form | T1, T4 | PASS |
 | /kas-keluar | Manual/automatic cash-out filters/reset, required page 2, source/deletability actions | T1, T2, T4 | PASS |
 | /kas-keluar/tambah | Manual cash-out form | T2, T4 | PASS |
+| /jurnal-kas | Cash journal (item, debit, kredit, running saldo) with branch/date filters; admin-only | T1, U cash-journal tests | PASS |
 | /penjualan/cetak/[id] | Shell-free sale receipt in print media; physical printer gate is EXTERNAL | R2 | PARTIAL |
 | /service/cetak/[id] | Shell-free service receipt in print media; physical printer gate is EXTERNAL | R2 | PARTIAL |
 

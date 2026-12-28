@@ -411,10 +411,10 @@ test("teknisi is limited to service with read-only sparepart and scoped lookups"
   await login(page, "technician", "technician-password");
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/service$/);
-  for (const label of ["Dashboard", "Laporan", "Penjualan", "Top up", "Retur", "Piutang", "Kas masuk", "Kas keluar", "Wallet", "Cabang", "Manajemen user"]) {
+  for (const label of ["Dashboard", "Laporan", "Penjualan", "Top up", "Retur", "Piutang", "Kas masuk", "Kas keluar", "Jurnal kas", "Wallet", "Cabang", "Manajemen user"]) {
     await expect(page.getByRole("link", { name: label, exact: true })).toHaveCount(0);
   }
-  for (const path of ["/penjualan", "/penjualan/tambah", "/topup", "/retur", "/piutang", "/kas-masuk", "/kas-keluar", "/wallet", "/laporan", "/users", "/cabang"]) {
+  for (const path of ["/penjualan", "/penjualan/tambah", "/topup", "/retur", "/piutang", "/kas-masuk", "/kas-keluar", "/jurnal-kas", "/wallet", "/laporan", "/users", "/cabang"]) {
     // loading.tsx streams the page, so notFound() keeps HTTP 200 and renders the 404 body.
     await page.goto(path);
     await expect(page.getByText("This page could not be found."), path).toBeVisible();

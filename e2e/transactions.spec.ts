@@ -154,7 +154,7 @@ async function exerciseOperationList(page: Page, route: OperationRoute, searchTe
     if (completeService) {
       await expect(complete).toBeEnabled();
       await complete.click();
-      await expect(detail).toContainText("Selesai");
+      await expect(detail).toContainText("Sudah selesai");
     } else {
       await complete.focus();
       await expect(complete).toBeFocused();
@@ -300,7 +300,14 @@ test("cashier completes the M3-M4 transaction flows with protected automatic cas
   const repairDetail = page.getByTestId("operation-detail");
   await expect(repairDetail).toContainText("Layar pecah dan blank");
   await repairDetail.getByRole("button", { name: "Selesaikan service", exact: true }).click();
-  await expect(repairDetail).toContainText("Selesai");
+  await expect(repairDetail).toContainText("Sudah selesai");
+  await page.goto(`/kas-masuk?search=${encodeURIComponent(`Service ${repairReceipt}`)}`);
+  await expect(page.getByText("Belum ada kas masuk")).toBeVisible();
+  await page.goto("/service");
+  repairRow = await tableRow(page, "repairs", repairCustomer);
+  await repairRow.getByTestId("operation-detail-button").click();
+  await repairDetail.getByRole("button", { name: "Tandai sudah dibayar", exact: true }).click();
+  await expect(repairDetail).toContainText("Sudah dibayar");
   await page.goto(`/service/cetak/${repairId}`);
   await expect(page.getByText("Layar pecah dan blank")).toBeVisible();
   await expect(page.getByRole("navigation")).toHaveCount(0);
@@ -311,6 +318,11 @@ test("cashier completes the M3-M4 transaction flows with protected automatic cas
   const serviceCashRow = await tableRow(page, "cashIn", repairReceipt);
   await expect(serviceCashRow).toContainText("service");
   await expect(serviceCashRow.getByRole("button", { name: /Hapus/ })).toHaveCount(0);
+  await page.goto("/jurnal-kas?cabang_id=1");
+  const journalRow = page.getByTestId("cash-journal").getByRole("row").filter({ hasText: repairReceipt });
+  await expect(journalRow).toHaveCount(1);
+  await expect(journalRow.getByRole("cell").nth(2)).toContainText("Rp ");
+  await expect(journalRow.getByRole("cell").nth(3)).toHaveText("—");
 
   await page.context().clearCookies();
   await login(page, "admin", "admin-password");

@@ -132,13 +132,6 @@ npx prisma migrate deploy
 | `npm run build` | Membuat versi produksi |
 | `npm start` | Menjalankan versi produksi setelah build |
 
-Tes `report-parity` membandingkan laporan dengan aplikasi lama. Tes ini gagal jika folder `app_fastapi` belum ada. Untuk menjalankannya, siapkan Python 3 lalu:
-
-```powershell
-git clone https://github.com/aguswirayasa/app_fastapi.git app_fastapi
-pip install -r app_fastapi/requirements.txt
-```
-
 ## Menjalankan versi produksi
 
 Pada mode produksi (`npm start`), `NEXTAUTH_URL` wajib memakai HTTPS. Login akan gagal jika nilainya masih `http://localhost:3000`. Untuk pemakaian lokal, gunakan `npm run dev`.
