@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { APP_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "J-Sparepart",
+  title: APP_NAME,
   description: "Workspace operasional service dan sparepart",
 };
 
