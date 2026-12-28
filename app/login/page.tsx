@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Image from "next/image";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
@@ -34,6 +35,7 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#F4F8F8] px-4 py-10">
       <section className="w-full max-w-md rounded-2xl bg-white p-8 shadow-sm ring-1 ring-[#153B50]/10">
+        <Image src="/images/agus-phone-logo.png" alt="" width={112} height={112} priority className="mx-auto mb-6 size-28 object-contain" />
         <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#087C8C]">{APP_NAME}</p>
         <h1 className="mt-2 text-3xl font-semibold text-[#153B50]">Masuk ke workspace</h1>
         <p className="mt-2 text-sm text-slate-600">Gunakan username dan password akun Anda.</p>
