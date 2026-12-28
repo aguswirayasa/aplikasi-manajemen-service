@@ -20,7 +20,8 @@
     "db:restore-check": "tsx scripts/restore-check.ts",
     "release:check": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e",
     "auth:smoke": "tsx scripts/auth-smoke.ts",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "db:seed:demo": "tsx prisma/seed-demo.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

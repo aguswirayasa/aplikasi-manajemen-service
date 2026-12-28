@@ -93,6 +93,21 @@ Buka <http://localhost:3000>, lalu login dengan `ADMIN_USERNAME` dan `ADMIN_PASS
 
 Database baru masih kosong. Mulailah dengan menambahkan cabang di menu **Cabang**, lalu akun teknisi di menu **Manajemen user**.
 
+### Mencoba dengan data contoh (opsional)
+
+Pakai database terpisah supaya data contoh tidak tercampur dengan data toko. Jalankan di satu jendela PowerShell yang sama:
+
+```powershell
+$env:DATABASE_URL="file:./demo.db"
+npx prisma migrate deploy
+npm run db:seed:demo
+npm run dev
+```
+
+Perintah ini membuat akun admin, dua cabang, akun teknisi, pelanggan, sparepart, jasa, wallet, dan transaksi selama 45 hari terakhir. Password akun teknisi contoh sama dengan `ADMIN_PASSWORD`.
+
+Data contoh hanya bisa dibuat di database yang masih kosong. Untuk mengulang dari awal, hentikan aplikasi, hapus `demo.db`, lalu jalankan lagi perintah di atas. Untuk kembali ke `dev.db`, buka jendela PowerShell baru.
+
 ## Memindahkan data dari komputer lama
 
 File database tidak ikut diunggah ke GitHub. Untuk membawa data lama:
@@ -125,6 +140,7 @@ npx prisma migrate deploy
 
 | Perintah | Fungsi |
 | --- | --- |
+| `npm run db:seed:demo` | Mengisi database kosong dengan data contoh |
 | `npm run typecheck` | Memeriksa tipe TypeScript |
 | `npm run lint` | Memeriksa kode dengan ESLint |
 | `npm test` | Menjalankan unit test |
