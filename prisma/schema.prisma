@@ -1,0 +1,353 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Cabang {
+  id             Int            @id @default(autoincrement())
+  nama           String
+  alamat         String?
+  telepon        String?
+  aktif          Boolean        @default(true)
+  createdAt      DateTime?      @map("created_at")
+  namaNormalized String         @default("") @map("nama_normalized")
+  users          User[]         @relation("UserBranch")
+  customers      Pelanggan[]    @relation("CustomerBranch")
+  spareparts     Sparepart[]    @relation("SparepartBranch")
+  wallets        Wallet[]       @relation("WalletBranch")
+  sales          Penjualan[]    @relation("SaleBranch")
+  services       Service[]      @relation("ServiceBranch")
+  cashIns        KasMasuk[]     @relation("CashInBranch")
+  cashOuts       KasKeluar[]    @relation("CashOutBranch")
+  returns        Retur[]        @relation("ReturnBranch")
+  topUps         TopUp[]        @relation("TopUpBranch")
+  notaSequences  NotaSequence[] @relation("NotaSequenceBranch")
+
+  @@unique([namaNormalized], map: "uq_cabang_nama_normalized")
+  @@map("cabang")
+}
+
+model User {
+  id               Int                 @id @default(autoincrement())
+  username         String              @unique
+  password         String
+  namaLengkap      String              @map("nama_lengkap")
+  role             String
+  cabangId         Int?                @map("cabang_id")
+  aktif            Boolean             @default(true)
+  createdAt        DateTime?           @map("created_at")
+  authVersion      Int                 @default(0) @map("auth_version")
+  cabang           Cabang?             @relation("UserBranch", fields: [cabangId], references: [id], onDelete: Restrict)
+  sales            Penjualan[]         @relation("SaleAuthor")
+  servicesCreated  Service[]           @relation("ServiceAuthor")
+  servicesHandled  Service[]           @relation("Technician")
+  payments         PembayaranPiutang[] @relation("PaymentAuthor")
+  cashIns          KasMasuk[]          @relation("CashInAuthor")
+  cashOuts         KasKeluar[]         @relation("CashOutAuthor")
+  returns          Retur[]             @relation("ReturnAuthor")
+  topUps           TopUp[]             @relation("TopUpAuthor")
+  mutationRequests MutationRequest[]   @relation("MutationActor")
+
+  @@map("user")
+}
+
+model Pelanggan {
+  id        Int       @id @default(autoincrement())
+  nama      String
+  noHp      String?   @map("no_hp")
+  alamat    String?
+  cabangId  Int       @map("cabang_id")
+  createdAt DateTime? @map("created_at")
+  cabang    Cabang    @relation("CustomerBranch", fields: [cabangId], references: [id], onDelete: Restrict)
+
+  @@index([cabangId], map: "ix_pelanggan_cabang_id")
+  @@map("pelanggan")
+}
+
+model Sparepart {
+  id             Int                @id @default(autoincrement())
+  kode           String
+  nama           String
+  hargaBeli      BigInt             @map("harga_beli")
+  hargaJual      BigInt             @map("harga_jual")
+  stok           Int
+  cabangId       Int                @map("cabang_id")
+  createdAt      DateTime?          @map("created_at")
+  kodeNormalized String             @default("") @map("kode_normalized")
+  cabang         Cabang             @relation("SparepartBranch", fields: [cabangId], references: [id], onDelete: Restrict)
+  saleItems      PenjualanItem[]    @relation("SalePart")
+  serviceItems   ServiceSparepart[] @relation("ServicePart")
+  returns        Retur[]            @relation("ReturnPart")
+
+  @@unique([cabangId, kodeNormalized], map: "uq_sparepart_cabang_kode_normalized")
+  @@index([cabangId], map: "ix_sparepart_cabang_id")
+  @@map("sparepart")
+}
+
+model JasaService {
+  id           Int           @id @default(autoincrement())
+  nama         String
+  harga        BigInt
+  createdAt    DateTime?     @map("created_at")
+  serviceItems ServiceJasa[] @relation("ServiceJasaCatalog")
+
+  @@map("jasa_service")
+}
+
+model Wallet {
+  id                Int         @id @default(autoincrement())
+  nama              String
+  stokSaldo         BigInt?     @map("stok_saldo")
+  biayaAdminDefault BigInt?     @map("biaya_admin_default")
+  cabangId          Int         @map("cabang_id")
+  namaNormalized    String      @default("") @map("nama_normalized")
+  cabang            Cabang      @relation("WalletBranch", fields: [cabangId], references: [id], onDelete: Restrict)
+  topUps            TopUp[]     @relation("TopUpWallet")
+  cashIns           KasMasuk[]  @relation("WalletCashIn")
+  cashOuts          KasKeluar[] @relation("WalletCashOut")
+
+  @@unique([cabangId, namaNormalized], map: "uq_wallet_cabang_nama_normalized")
+  @@index([cabangId], map: "ix_wallet_cabang_id")
+  @@map("wallet")
+}
+
+model Penjualan {
+  id               Int                 @id @default(autoincrement())
+  noNota           String              @map("no_nota")
+  tanggal          DateTime?
+  pelanggan        String?
+  total            BigInt              @default(0)
+  diskon           BigInt              @default(0)
+  laba             BigInt              @default(0)
+  statusPembayaran String              @default("lunas") @map("status_pembayaran")
+  dibayar          BigInt              @default(0)
+  sisa             BigInt              @default(0)
+  cabangId         Int                 @map("cabang_id")
+  userId           Int                 @map("user_id")
+  status           String              @default("selesai")
+  initialPayment   BigInt              @default(0) @map("initial_payment")
+  cabang           Cabang              @relation("SaleBranch", fields: [cabangId], references: [id], onDelete: Restrict)
+  user             User                @relation("SaleAuthor", fields: [userId], references: [id], onDelete: Restrict)
+  items            PenjualanItem[]     @relation("SaleItems")
+  pembayaran       PembayaranPiutang[] @relation("SalePayments")
+  cashIn           KasMasuk?           @relation("SaleCash")
+
+  @@unique([cabangId, noNota], map: "uq_penjualan_cabang_no_nota")
+  @@index([cabangId, tanggal], map: "ix_penjualan_cabang_tanggal")
+  @@map("penjualan")
+}
+
+model PenjualanItem {
+  id          Int       @id @default(autoincrement())
+  penjualanId Int       @map("penjualan_id")
+  sparepartId Int       @map("sparepart_id")
+  jumlah      Int
+  hargaBeli   BigInt    @map("harga_beli")
+  hargaJual   BigInt    @map("harga_jual")
+  subtotal    BigInt
+  laba        BigInt
+  penjualan   Penjualan @relation("SaleItems", fields: [penjualanId], references: [id], onDelete: Cascade)
+  sparepart   Sparepart @relation("SalePart", fields: [sparepartId], references: [id], onDelete: Restrict)
+
+  @@index([penjualanId], map: "ix_penjualan_item_penjualan_id")
+  @@index([sparepartId], map: "ix_penjualan_item_sparepart_id")
+  @@map("penjualan_item")
+}
+
+model PembayaranPiutang {
+  id          Int       @id @default(autoincrement())
+  penjualanId Int       @map("penjualan_id")
+  tanggal     DateTime?
+  nominal     BigInt
+  userId      Int       @map("user_id")
+  penjualan   Penjualan @relation("SalePayments", fields: [penjualanId], references: [id], onDelete: Cascade)
+  user        User      @relation("PaymentAuthor", fields: [userId], references: [id], onDelete: Restrict)
+  cashIn      KasMasuk? @relation("PaymentCash")
+
+  @@index([penjualanId], map: "ix_pembayaran_piutang_penjualan_id")
+  @@map("pembayaran_piutang")
+}
+
+model Service {
+  id             Int                @id @default(autoincrement())
+  noNota         String             @map("no_nota")
+  tanggal        DateTime?
+  pelanggan      String
+  noHp           String?            @map("no_hp")
+  merkHp         String?            @map("merk_hp")
+  kerusakan      String?
+  teknisiId      Int?               @map("teknisi_id")
+  totalJasa      BigInt             @default(0) @map("total_jasa")
+  totalSparepart BigInt             @default(0) @map("total_sparepart")
+  labaJasa       BigInt             @default(0) @map("laba_jasa")
+  labaSparepart  BigInt             @default(0) @map("laba_sparepart")
+  total          BigInt             @default(0)
+  cabangId       Int                @map("cabang_id")
+  userId         Int                @map("user_id")
+  status         String             @default("proses")
+  cabang         Cabang             @relation("ServiceBranch", fields: [cabangId], references: [id], onDelete: Restrict)
+  user           User               @relation("ServiceAuthor", fields: [userId], references: [id], onDelete: Restrict)
+  teknisi        User?              @relation("Technician", fields: [teknisiId], references: [id], onDelete: Restrict)
+  itemsSparepart ServiceSparepart[] @relation("ServiceParts")
+  itemsJasa      ServiceJasa[]      @relation("ServiceJasa")
+  cashIn         KasMasuk?          @relation("ServiceCash")
+
+  @@unique([cabangId, noNota], map: "uq_service_cabang_no_nota")
+  @@index([cabangId, tanggal], map: "ix_service_cabang_tanggal")
+  @@index([teknisiId], map: "ix_service_teknisi_id")
+  @@map("service")
+}
+
+model ServiceSparepart {
+  id          Int       @id @default(autoincrement())
+  serviceId   Int       @map("service_id")
+  sparepartId Int       @map("sparepart_id")
+  jumlah      Int
+  hargaBeli   BigInt    @map("harga_beli")
+  hargaJual   BigInt    @map("harga_jual")
+  subtotal    BigInt
+  laba        BigInt
+  service     Service   @relation("ServiceParts", fields: [serviceId], references: [id], onDelete: Cascade)
+  sparepart   Sparepart @relation("ServicePart", fields: [sparepartId], references: [id], onDelete: Restrict)
+
+  @@index([serviceId], map: "ix_service_sparepart_service_id")
+  @@index([sparepartId], map: "ix_service_sparepart_sparepart_id")
+  @@map("service_sparepart")
+}
+
+model ServiceJasa {
+  id        Int         @id @default(autoincrement())
+  serviceId Int         @map("service_id")
+  jasaId    Int         @map("jasa_id")
+  harga     BigInt
+  service   Service     @relation("ServiceJasa", fields: [serviceId], references: [id], onDelete: Cascade)
+  jasa      JasaService @relation("ServiceJasaCatalog", fields: [jasaId], references: [id], onDelete: Restrict)
+
+  @@index([serviceId], map: "ix_service_jasa_service_id")
+  @@index([jasaId], map: "ix_service_jasa_jasa_id")
+  @@map("service_jasa")
+}
+
+model KasMasuk {
+  id          Int                @id @default(autoincrement())
+  tanggal     DateTime?
+  sumber      String
+  referensiId Int?               @map("referensi_id")
+  nominal     BigInt
+  keterangan  String?
+  cabangId    Int                @map("cabang_id")
+  userId      Int                @map("user_id")
+  origin      String             @default("legacy_unresolved")
+  saleId      Int?               @unique @map("sale_id")
+  serviceId   Int?               @unique @map("service_id")
+  topUpId     Int?               @unique @map("top_up_id")
+  paymentId   Int?               @unique @map("payment_id")
+  walletId    Int?               @map("wallet_id")
+  wallet      Wallet?             @relation("WalletCashIn", fields: [walletId], references: [id], onDelete: Restrict)
+  cabang      Cabang             @relation("CashInBranch", fields: [cabangId], references: [id], onDelete: Restrict)
+  user        User               @relation("CashInAuthor", fields: [userId], references: [id], onDelete: Restrict)
+  sale        Penjualan?         @relation("SaleCash", fields: [saleId], references: [id], onDelete: Restrict)
+  service     Service?           @relation("ServiceCash", fields: [serviceId], references: [id], onDelete: Restrict)
+  topUp       TopUp?             @relation("TopUpCash", fields: [topUpId], references: [id], onDelete: Restrict)
+  payment     PembayaranPiutang? @relation("PaymentCash", fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([cabangId, tanggal], map: "ix_kas_masuk_cabang_tanggal")
+  @@index([walletId], map: "ix_kas_masuk_wallet_id")
+  @@map("kas_masuk")
+}
+
+model KasKeluar {
+  id         Int       @id @default(autoincrement())
+  tanggal    DateTime?
+  keperluan  String
+  nominal    BigInt
+  keterangan String?
+  cabangId   Int       @map("cabang_id")
+  userId     Int       @map("user_id")
+  origin     String    @default("manual")
+  returnId   Int?      @unique @map("return_id")
+  walletId   Int?      @map("wallet_id")
+  cabang     Cabang    @relation("CashOutBranch", fields: [cabangId], references: [id], onDelete: Restrict)
+  user       User      @relation("CashOutAuthor", fields: [userId], references: [id], onDelete: Restrict)
+  return     Retur?    @relation("ReturnCash", fields: [returnId], references: [id], onDelete: Restrict)
+  wallet     Wallet?   @relation("WalletCashOut", fields: [walletId], references: [id], onDelete: Restrict)
+
+  @@index([cabangId, tanggal], map: "ix_kas_keluar_cabang_tanggal")
+  @@index([walletId], map: "ix_kas_keluar_wallet_id")
+  @@map("kas_keluar")
+}
+
+model Retur {
+  id            Int        @id @default(autoincrement())
+  noRetur       String     @map("no_retur")
+  tanggal       DateTime?
+  tipe          String
+  referensiId   Int?       @map("referensi_id")
+  referensiTipe String?    @map("referensi_tipe")
+  sparepartId   Int?       @map("sparepart_id")
+  jumlah        Int
+  nominal       BigInt
+  keterangan    String?
+  cabangId      Int        @map("cabang_id")
+  userId        Int        @map("user_id")
+  cabang        Cabang     @relation("ReturnBranch", fields: [cabangId], references: [id], onDelete: Restrict)
+  user          User       @relation("ReturnAuthor", fields: [userId], references: [id], onDelete: Restrict)
+  sparepart     Sparepart? @relation("ReturnPart", fields: [sparepartId], references: [id], onDelete: Restrict)
+  cashOut       KasKeluar? @relation("ReturnCash")
+
+  @@unique([cabangId, noRetur], map: "uq_retur_cabang_no_retur")
+  @@index([cabangId, tanggal], map: "ix_retur_cabang_tanggal")
+  @@index([sparepartId], map: "ix_retur_sparepart_id")
+  @@map("retur")
+}
+
+model TopUp {
+  id         Int       @id @default(autoincrement())
+  noNota     String    @map("no_nota")
+  tanggal    DateTime?
+  pelanggan  String?
+  walletId   Int       @map("wallet_id")
+  nominal    BigInt
+  biayaAdmin BigInt    @default(0) @map("biaya_admin")
+  totalBayar BigInt    @map("total_bayar")
+  userId     Int       @map("user_id")
+  cabangId   Int       @map("cabang_id")
+  wallet     Wallet    @relation("TopUpWallet", fields: [walletId], references: [id], onDelete: Restrict)
+  user       User      @relation("TopUpAuthor", fields: [userId], references: [id], onDelete: Restrict)
+  cabang     Cabang    @relation("TopUpBranch", fields: [cabangId], references: [id], onDelete: Restrict)
+  cashIn     KasMasuk? @relation("TopUpCash")
+
+  @@unique([cabangId, noNota], map: "uq_top_up_cabang_no_nota")
+  @@index([cabangId, tanggal], map: "ix_top_up_cabang_tanggal")
+  @@index([walletId], map: "ix_top_up_wallet_id")
+  @@map("top_up")
+}
+
+model NotaSequence {
+  branchId     Int    @map("branch_id")
+  prefix       String
+  businessDate String @map("business_date")
+  value        Int
+  branch       Cabang @relation("NotaSequenceBranch", fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@id([branchId, prefix, businessDate])
+  @@map("nota_sequence")
+}
+
+model MutationRequest {
+  actorId     Int      @map("actor_id")
+  key         String
+  kind        String
+  payloadHash String   @map("payload_hash")
+  resultId    Int?     @map("result_id")
+  resultJson  String?  @map("result_json")
+  createdAt   DateTime @default(now()) @map("created_at")
+  actor       User     @relation("MutationActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@id([actorId, key])
+  @@map("mutation_request")
+}

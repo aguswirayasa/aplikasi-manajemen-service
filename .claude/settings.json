@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node seal.cjs)",
+      "Bash(node database/cutover/build-inventory.cjs)",
+      "Bash(node database/cutover/classify-evidence.cjs)",
+      "Bash(node database/cutover/evidence-check.cjs)",
+      "Bash(node database/cutover/timezone-analysis.cjs)",
+      "Bash(node database/cutover/finalize-evidence.cjs)",
+      "Bash(node database/cutover/verify-exceptions.cjs)",
+      "Bash(npm.cmd run *)",
+      "Bash(node -e ' *)",
+      "Bash(rm -f inspect-out.json)",
+      "Bash(rm -f inspect-raw.txt)"
+    ]
+  }
+}

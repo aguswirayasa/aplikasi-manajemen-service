@@ -1,0 +1,176 @@
+{
+  "timezone": "Asia/Makassar",
+  "periods": {
+    "daily": { "from": "2026-10-01", "to": "2026-10-01" },
+    "monthly": { "from": "2026-10-01", "to": "2026-10-31" }
+  },
+  "branches": [
+    { "id": 1, "name": "Cabang Satu", "normalized": "cabang-satu" },
+    { "id": 2, "name": "Cabang Dua", "normalized": "cabang-dua" }
+  ],
+  "users": [
+    { "id": 1, "username": "parity-admin", "name": "Parity Admin", "role": "admin", "branchId": null },
+    { "id": 2, "username": "parity-cashier-one", "name": "Cashier One", "role": "teknisi", "branchId": 1 },
+    { "id": 3, "username": "parity-cashier-two", "name": "Cashier Two", "role": "teknisi", "branchId": 2 }
+  ],
+  "spareparts": [
+    { "id": 1, "branchId": 1, "code": "SP-PARITY-1", "name": "Parity Part One", "buyPrice": "980.25", "sellPrice": "1500.50", "stock": 3 },
+    { "id": 2, "branchId": 2, "code": "SP-PARITY-2", "name": "Parity Part Two", "buyPrice": "400.75", "sellPrice": "600.25", "stock": 2 }
+  ],
+  "wallets": [
+    { "id": 1, "branchId": 1, "name": "DANA Parity", "stockBalance": "50000.00", "defaultFee": "200.00", "normalized": "dana-parity" },
+    { "id": 2, "branchId": 2, "name": "OVO Parity", "stockBalance": "25000.00", "defaultFee": "150.00", "normalized": "ovo-parity" }
+  ],
+  "sales": [
+    {
+      "id": 1,
+      "kind": "discounted-sale",
+      "branchId": 1,
+      "at": "2026-10-01T00:00:00",
+      "receipt": "PJ-PARITY-1",
+      "customer": "Discounted sale",
+      "total": "29000.25",
+      "discount": "100.25",
+      "profit": "9000.25",
+      "paymentStatus": "lunas",
+      "paid": "29000.25",
+      "remaining": "0.00",
+      "initialPayment": "29000.25",
+      "items": [
+        { "id": 1, "sparepartId": 1, "quantity": 1, "buyPrice": "20000.00", "sellPrice": "29100.50", "subtotal": "29000.25", "profit": "9000.25" }
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "sale-with-debt-dp",
+      "branchId": 1,
+      "at": "2026-10-01T23:59:59.999",
+      "receipt": "PJ-PARITY-2",
+      "customer": "Debt with DP",
+      "total": "30000.50",
+      "discount": "0.00",
+      "profit": "5000.50",
+      "paymentStatus": "kasbon",
+      "paid": "5000.50",
+      "remaining": "25000.00",
+      "initialPayment": "5000.50",
+      "items": [
+        { "id": 2, "sparepartId": 1, "quantity": 1, "buyPrice": "25000.00", "sellPrice": "30000.50", "subtotal": "30000.50", "profit": "5000.50" }
+      ]
+    },
+    {
+      "id": 3,
+      "kind": "itemless-manual-debt",
+      "branchId": 2,
+      "at": "2026-10-31T23:59:59.999",
+      "receipt": "PJ-PARITY-MANUAL",
+      "customer": "Manual debt",
+      "total": "7777.77",
+      "discount": "0.00",
+      "profit": "0.00",
+      "paymentStatus": "kasbon",
+      "paid": "1000.00",
+      "remaining": "6777.77",
+      "initialPayment": "1000.00",
+      "items": []
+    },
+    {
+      "id": 4,
+      "kind": "completed-branch-two-sale",
+      "branchId": 2,
+      "at": "2026-10-01T23:59:59.999",
+      "receipt": "PJ-PARITY-4",
+      "customer": "Branch two sale",
+      "total": "5000.25",
+      "discount": "0.00",
+      "profit": "1000.25",
+      "paymentStatus": "lunas",
+      "paid": "5000.25",
+      "remaining": "0.00",
+      "initialPayment": "5000.25",
+      "items": []
+    }
+  ],
+  "services": [
+    {
+      "id": 1,
+      "branchId": 1,
+      "at": "2026-10-01T00:00:00",
+      "receipt": "SV-PARITY-1",
+      "customer": "Repair in process",
+      "totalJasa": "10000.00",
+      "totalSparepart": "20000.00",
+      "labaJasa": "10000.00",
+      "labaSparepart": "4000.00",
+      "total": "30000.00",
+      "status": "proses"
+    },
+    {
+      "id": 2,
+      "branchId": 2,
+      "at": "2026-10-31T23:59:59.999",
+      "receipt": "SV-PARITY-2",
+      "customer": "Completed repair",
+      "totalJasa": "8000.50",
+      "totalSparepart": "12000.75",
+      "labaJasa": "3000.50",
+      "labaSparepart": "2500.75",
+      "total": "20001.25",
+      "status": "selesai"
+    }
+  ],
+  "topUps": [
+    {
+      "id": 1,
+      "branchId": 1,
+      "at": "2026-10-01T00:00:00",
+      "receipt": "TU-PARITY-1",
+      "customer": "Top-up customer",
+      "walletId": 1,
+      "nominal": "10000.00",
+      "adminFee": "400.00",
+      "totalPaid": "10400.00"
+    },
+    {
+      "id": 2,
+      "branchId": 2,
+      "at": "2026-10-31T23:59:59.999",
+      "receipt": "TU-PARITY-2",
+      "customer": "Branch two top-up",
+      "walletId": 2,
+      "nominal": "5000.00",
+      "adminFee": "250.00",
+      "totalPaid": "5250.00"
+    }
+  ],
+  "returns": [
+    {
+      "id": 1,
+      "receipt": "RT-PARITY-1",
+      "branchId": 1,
+      "at": "2026-10-01T23:59:59.999",
+      "type": "pelanggan",
+      "referenceId": 1,
+      "referenceType": "penjualan",
+      "sparepartId": 1,
+      "quantity": 1,
+      "amount": "1234.56",
+      "note": "Return refund cash-out"
+    }
+  ],
+  "cashIn": [
+    { "id": 1, "branchId": 1, "at": "2026-10-01T00:00:00", "source": "penjualan", "referenceId": 1, "amount": "29000.25", "note": "sale", "origin": "sale", "saleId": 1 },
+    { "id": 2, "branchId": 1, "at": "2026-10-01T23:59:59.999", "source": "penjualan", "referenceId": 2, "amount": "5000.50", "note": "DP", "origin": "sale", "saleId": 2 },
+    { "id": 3, "branchId": 1, "at": "2026-10-01T00:00:00", "source": "service", "referenceId": 1, "amount": "30000.00", "note": "repair cash", "origin": "service", "serviceId": 1 },
+    { "id": 4, "branchId": 1, "at": "2026-10-01T00:00:00", "source": "topup", "referenceId": 1, "amount": "10400.00", "note": "top-up cash", "origin": "topup", "topUpId": 1 },
+    { "id": 5, "branchId": 2, "at": "2026-10-01T23:59:59.999", "source": "penjualan", "referenceId": 4, "amount": "5000.25", "note": "branch two", "origin": "sale", "saleId": 4 },
+    { "id": 6, "branchId": 2, "at": "2026-10-31T23:59:59.999", "source": "service", "referenceId": 2, "amount": "20001.25", "note": "completed repair cash", "origin": "service", "serviceId": 2 },
+    { "id": 7, "branchId": 2, "at": "2026-10-31T23:59:59.999", "source": "topup", "referenceId": 2, "amount": "5250.00", "note": "branch two top-up", "origin": "topup", "topUpId": 2 },
+    { "id": 8, "branchId": 2, "at": "2026-10-31T23:59:59.999", "source": "manual", "referenceId": null, "amount": "321.09", "note": "manual cash-in", "origin": "manual" }
+  ],
+  "cashOut": [
+    { "id": 1, "branchId": 1, "at": "2026-10-01T23:59:59.999", "source": "retur", "amount": "1234.56", "note": "return refund", "origin": "return", "returnId": 1 },
+    { "id": 2, "branchId": 1, "at": "2026-10-01T23:59:59.999", "source": "manual", "amount": "1000.00", "note": "manual cash-out", "origin": "manual" },
+    { "id": 3, "branchId": 2, "at": "2026-10-31T23:59:59.999", "source": "manual", "amount": "321.09", "note": "branch two cash-out", "origin": "manual" }
+  ]
+}

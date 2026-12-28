@@ -1,0 +1,491 @@
+{
+  "sourcePath": "D:\\project\\aplikasi-manajemen-service\\database\\sparepart.db",
+  "sourceSha256": "B6431C22CD7385D780C5FE6B85BF97B08AD9CCAE98C55F02F2884BC07791D2BC",
+  "rowCounts": {
+    "cabang": 1,
+    "jasa_service": 46,
+    "kas_keluar": 50,
+    "kas_masuk": 382,
+    "pelanggan": 0,
+    "pembayaran_piutang": 0,
+    "penjualan": 14,
+    "penjualan_item": 13,
+    "retur": 1,
+    "service": 87,
+    "service_jasa": 73,
+    "service_sparepart": 42,
+    "sparepart": 71,
+    "top_up": 259,
+    "user": 2,
+    "wallet": 4
+  },
+  "enumDistributions": {
+    "user": {
+      "role": {
+        "admin": 1,
+        "teknisi": 1
+      }
+    },
+    "penjualan": {
+      "status": {
+        "selesai": 14
+      },
+      "status_pembayaran": {
+        "kasbon": 2,
+        "lunas": 12
+      }
+    },
+    "service": {
+      "status": {
+        "selesai": 87
+      }
+    },
+    "retur": {
+      "tipe": {
+        "pelanggan": 1
+      },
+      "referensi_tipe": {}
+    },
+    "kas_masuk": {
+      "sumber": {
+        "manual": 21,
+        "penjualan": 14,
+        "service": 88,
+        "topup": 259
+      }
+    }
+  },
+  "hashFormatCounts": {
+    "scrypt": 2
+  },
+  "duplicateIdentifiers": {
+    "branch": {
+      "groups": 0,
+      "rows": 0
+    },
+    "wallet": {
+      "groups": 0,
+      "rows": 0
+    },
+    "sparepart": {
+      "groups": 9,
+      "rows": 26
+    },
+    "pembayaran_piutang": {
+      "groups": 0,
+      "rows": 0
+    }
+  },
+  "foreignKeyViolations": [
+    {
+      "table": "service_jasa",
+      "rowid": 2,
+      "parent": "jasa_service",
+      "fkid": 0
+    },
+    {
+      "table": "service_sparepart",
+      "rowid": 3,
+      "parent": "sparepart",
+      "fkid": 0
+    }
+  ],
+  "branchlessTechnicianIds": [
+    2
+  ],
+  "cashLinkAmbiguities": [
+    {
+      "source": "service",
+      "referenceId": 53,
+      "rows": 2
+    }
+  ],
+  "fractionalMoneyColumns": [],
+  "timestampFormats": {
+    "cabang": {
+      "created_at": {
+        "local": 1
+      }
+    },
+    "user": {
+      "created_at": {
+        "local": 2
+      }
+    },
+    "pelanggan": {
+      "created_at": {}
+    },
+    "sparepart": {
+      "created_at": {
+        "local": 71
+      }
+    },
+    "jasa_service": {
+      "created_at": {
+        "local": 46
+      }
+    },
+    "penjualan": {
+      "tanggal": {
+        "local": 14
+      }
+    },
+    "pembayaran_piutang": {
+      "tanggal": {}
+    },
+    "service": {
+      "tanggal": {
+        "local": 87
+      }
+    },
+    "kas_masuk": {
+      "tanggal": {
+        "local": 382
+      }
+    },
+    "kas_keluar": {
+      "tanggal": {
+        "local": 50
+      }
+    },
+    "retur": {
+      "tanggal": {
+        "local": 1
+      }
+    },
+    "top_up": {
+      "tanggal": {
+        "local": 259
+      }
+    }
+  },
+  "actualLegacyTimezone": null,
+  "blockers": [
+    {
+      "code": "foreign-key-violation",
+      "table": "service_jasa",
+      "rowid": 2
+    },
+    {
+      "code": "foreign-key-violation",
+      "table": "service_sparepart",
+      "rowid": 3
+    },
+    {
+      "code": "branchless-non-admin",
+      "table": "user",
+      "rowid": 2
+    },
+    {
+      "code": "normalized-collision",
+      "table": "sparepart",
+      "rowid": 28,
+      "count": 3
+    },
+    {
+      "code": "normalized-collision",
+      "table": "sparepart",
+      "rowid": 31,
+      "count": 8
+    },
+    {
+      "code": "normalized-collision",
+      "table": "sparepart",
+      "rowid": 41,
+      "count": 2
+    },
+    {
+      "code": "normalized-collision",
+      "table": "sparepart",
+      "rowid": 43,
+      "count": 3
+    },
+    {
+      "code": "normalized-collision",
+      "table": "sparepart",
+      "rowid": 44,
+      "count": 2
+    },
+    {
+      "code": "normalized-collision",
+      "table": "sparepart",
+      "rowid": 47,
+      "count": 2
+    },
+    {
+      "code": "normalized-collision",
+      "table": "sparepart",
+      "rowid": 51,
+      "count": 2
+    },
+    {
+      "code": "normalized-collision",
+      "table": "sparepart",
+      "rowid": 57,
+      "count": 2
+    },
+    {
+      "code": "normalized-collision",
+      "table": "sparepart",
+      "rowid": 67,
+      "count": 2
+    },
+    {
+      "code": "ambiguous-cash-link",
+      "table": "kas_masuk",
+      "rowid": 214,
+      "referenceId": 53,
+      "count": 2
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 1
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 2
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 3
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 4
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 5
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 6
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 7
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 8
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 9
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 10
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 11
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 12
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 13
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 14
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 15
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 16
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 17
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 18
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 19
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 20
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 21
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 22
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 23
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 24
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 25
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 26
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 27
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 28
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 29
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 30
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 31
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 32
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 33
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 34
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 35
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 36
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 37
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 38
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 39
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 40
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 41
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 42
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 43
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 44
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 45
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 46
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 47
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 48
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 49
+    },
+    {
+      "code": "unmapped-cash-link",
+      "table": "kas_keluar",
+      "rowid": 50
+    }
+  ]
+}
