@@ -16,6 +16,7 @@ import {
   ShoppingCart,
   Undo2,
   BookOpen,
+  NotebookText,
   ArrowDownToLine,
   ArrowUpFromLine,
   BarChart3,
@@ -69,6 +70,7 @@ const navGroups: NavGroup[] = [
       { href: "/piutang", label: "Piutang", icon: BookOpen },
       { href: "/kas-masuk", label: "Kas masuk", icon: ArrowDownToLine },
       { href: "/kas-keluar", label: "Kas keluar", icon: ArrowUpFromLine },
+      { href: "/jurnal-kas", label: "Jurnal kas", icon: NotebookText },
     ],
   },
   {

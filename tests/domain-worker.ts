@@ -1,5 +1,5 @@
 import { prisma } from "../lib/server/db";
-import { completeRepair, saveRepair, type RepairInput } from "../lib/server/repairs";
+import { completeRepair, payRepair, saveRepair, type RepairInput } from "../lib/server/repairs";
 import { createReturn, type ReturnInput } from "../lib/server/returns";
 import { createSale, createManualDebt, type ManualDebtInput, type SaleInput } from "../lib/server/sales";
 import { savePayment, type PaymentInput } from "../lib/server/receivables";
@@ -30,6 +30,9 @@ async function main(): Promise<void> {
         break;
       case "completeRepair":
         result = await completeRepair(job.actor, job.input as { id: number; operationKey: string });
+        break;
+      case "payRepair":
+        result = await payRepair(job.actor, job.input as { id: number; operationKey: string });
         break;
       case "topup":
         result = await createTopUp(job.actor, job.input as TopUpInput);

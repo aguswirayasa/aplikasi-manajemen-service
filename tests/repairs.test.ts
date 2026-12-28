@@ -23,7 +23,7 @@ vi.mock("../lib/server/db", async () => {
 
 import { prisma } from "../lib/server/db";
 import { type Actor } from "../lib/server/operations";
-import { completeRepair, deleteRepair, saveRepair } from "../lib/server/repairs";
+import { completeRepair, deleteRepair, payRepair, saveRepair } from "../lib/server/repairs";
 
 const admin: Actor = { id: 1, role: "admin", branchId: null };
 const cashier: Actor = { id: 2, role: "teknisi", branchId: 1 };
@@ -103,7 +103,7 @@ afterAll(async () => {
 });
 
 describe("repair mutations on a full file-backed SQLite schema", () => {
-  it("deducts parts at intake, takes cash once at completion, and accepts repeated completion", async () => {
+  it("deducts parts at intake, takes no cash at completion, and takes cash once when paid", async () => {
     const first = await saveRepair(cashier, repairInput("repair-intake"));
     expect(first).toMatchObject({ id: 1 });
     expect(first.receipt).toMatch(/^SV-\d{8}-0001$/);
@@ -120,11 +120,22 @@ describe("repair mutations on a full file-backed SQLite schema", () => {
     expect(await prisma.sparepart.findUnique({ where: { id: 1 }, select: { stok: true } })).toEqual({ stok: 3 });
     expect(await prisma.kasMasuk.count()).toBe(0);
 
+    await expect(payRepair(cashier, { id: first.id, operationKey: "repair-pay-too-early" }))
+      .rejects.toMatchObject({ code: "CONFLICT", status: 409 });
     await expect(completeRepair(cashier, { id: first.id, operationKey: "repair-complete" }))
       .resolves.toEqual({ id: first.id, status: "selesai" });
     await expect(completeRepair(cashier, { id: first.id, operationKey: "repair-complete-again" }))
       .resolves.toEqual({ id: first.id, status: "selesai" });
     expect(await prisma.service.findUnique({ where: { id: first.id }, select: { status: true } })).toEqual({ status: "selesai" });
+    expect(await prisma.kasMasuk.count()).toBe(0);
+
+    await expect(payRepair(cashier, { id: first.id, operationKey: "repair-pay" }))
+      .resolves.toEqual({ id: first.id, status: "dibayar" });
+    await expect(payRepair(cashier, { id: first.id, operationKey: "repair-pay-again" }))
+      .resolves.toEqual({ id: first.id, status: "dibayar" });
+    await expect(completeRepair(cashier, { id: first.id, operationKey: "repair-complete-after-pay" }))
+      .rejects.toMatchObject({ code: "CONFLICT", status: 409 });
+    expect(await prisma.service.findUnique({ where: { id: first.id }, select: { status: true } })).toEqual({ status: "dibayar" });
     expect(await prisma.kasMasuk.findMany({ select: { nominal: true, origin: true, serviceId: true } })).toEqual([
       { nominal: 20_000_000n, origin: "service", serviceId: first.id },
     ]);
@@ -201,7 +212,7 @@ describe("repair mutations on a full file-backed SQLite schema", () => {
       .toEqual({ cabangId: 2, noNota: moved.receipt });
   });
 
-  it("validates technician ownership, forbids teknisi edits after completion, and lets admin sync/delete completed cash", async () => {
+  it("validates technician ownership, forbids teknisi edits after completion, and lets admin sync/delete paid cash", async () => {
     await expect(saveRepair(cashier, repairInput("bad-technician", { technicianId: 1 })))
       .rejects.toMatchObject({ code: "VALIDATION", status: 422 });
     expect(await prisma.service.count()).toBe(0);
@@ -226,6 +237,15 @@ describe("repair mutations on a full file-backed SQLite schema", () => {
     expect(edited).toEqual({ id: first.id, receipt: first.receipt });
     expect(await prisma.service.findUnique({ where: { id: first.id }, select: { pelanggan: true, total: true, status: true } }))
       .toEqual({ pelanggan: "Admin Mengubah", total: 5_000_000n, status: "selesai" });
+    expect(await prisma.kasMasuk.count()).toBe(0);
+
+    await payRepair(cashier, { id: first.id, operationKey: "completed-source-pay" });
+    await expect(saveRepair(cashier, repairInput("cashier-paid-edit", { id: first.id })))
+      .rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
+    await saveRepair(admin, repairInput("admin-paid-edit", { id: first.id, technicianId: null }));
+    expect(await prisma.kasMasuk.findUnique({ where: { serviceId: first.id }, select: { nominal: true } }))
+      .toEqual({ nominal: 20_000_000n });
+    await saveRepair(admin, repairInput("admin-paid-edit-again", { id: first.id, technicianId: null, parts: [] }));
     expect(await prisma.sparepart.findUnique({ where: { id: 1 }, select: { stok: true } })).toEqual({ stok: 4 });
     expect(await prisma.kasMasuk.findUnique({ where: { serviceId: first.id }, select: { nominal: true, origin: true } }))
       .toEqual({ nominal: 5_000_000n, origin: "service" });
@@ -236,24 +256,25 @@ describe("repair mutations on a full file-backed SQLite schema", () => {
     expect(await prisma.sparepart.findUnique({ where: { id: 1 }, select: { stok: true } })).toEqual({ stok: 4 });
   });
 
-  it("allows concurrent completion attempts to converge on one cash row", async () => {
+  it("allows concurrent payment attempts to converge on one cash row", async () => {
     const first = await saveRepair(cashier, repairInput("race-repair-intake"));
+    await completeRepair(cashier, { id: first.id, operationKey: "race-repair-complete" });
     const [left, right] = await Promise.all([
       runDomainWorker(fixture.filename, {
-        command: "completeRepair",
+        command: "payRepair",
         actor: cashier,
-        input: { id: first.id, operationKey: "race-complete-left" },
+        input: { id: first.id, operationKey: "race-pay-left" },
       }),
       runDomainWorker(fixture.filename, {
-        command: "completeRepair",
+        command: "payRepair",
         actor: cashier,
-        input: { id: first.id, operationKey: "race-complete-right" },
+        input: { id: first.id, operationKey: "race-pay-right" },
       }),
     ]);
 
     expect(workerOk(left)).toBe(true);
     expect(workerOk(right)).toBe(true);
-    expect(await prisma.service.findUnique({ where: { id: first.id }, select: { status: true } })).toEqual({ status: "selesai" });
+    expect(await prisma.service.findUnique({ where: { id: first.id }, select: { status: true } })).toEqual({ status: "dibayar" });
     expect(await prisma.kasMasuk.count({ where: { serviceId: first.id, origin: "service" } })).toBe(1);
   });
 });

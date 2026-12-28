@@ -11,6 +11,7 @@ export type WorkerJob = {
     | "sale"
     | "repair"
     | "completeRepair"
+    | "payRepair"
     | "topup"
     | "payment"
     | "return"

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { runOperation } from "../lib/server/operations";
+import { getCashJournal } from "../lib/server/cash-journal";
 import { listCashIn, listCashOut, listReceivables, listReturns, listSales, listTopUps } from "../lib/server/queries/operations";
 import { getDashboard, getReport } from "../lib/server/reports";
 import { AccessDeniedError, type Actor } from "../server/access";
@@ -28,6 +29,7 @@ describe("teknisi scope", () => {
     ["receivables", () => listReceivables(technician)],
     ["cash in", () => listCashIn(technician)],
     ["cash out", () => listCashOut(technician)],
+    ["cash journal", () => getCashJournal(technician, { from: "2026-12-01", to: "2026-12-01" })],
     ["report", () => getReport(technician, { from: "2026-12-01", to: "2026-12-01" })],
     ["dashboard", () => getDashboard(technician)],
   ])("hides %s", async (_label, read) => {

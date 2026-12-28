@@ -320,7 +320,7 @@ test("concurrent installment payment settles the last balance once", async ({ br
   }
 });
 
-test("concurrent repair completion creates one linked cash effect", async ({ browser, page }) => {
+test("concurrent repair completion and payment create one linked cash effect", async ({ browser, page }) => {
   test.setTimeout(120_000);
   const customer = `E2E 9B completion ${Date.now()}`;
   await login(page);
@@ -351,10 +351,15 @@ test("concurrent repair completion creates one linked cash effect", async ({ bro
     await Promise.all(pages.map((client) => client.getByTestId("operation-detail").getByRole("button", { name: "Selesaikan service", exact: true }).click()));
     expect(await Promise.all(actionResponses.map(async (response) => (await response).status()))).toEqual([200, 200]);
 
+    await Promise.all(pages.map((client) => expect(client.getByTestId("operation-detail").getByRole("button", { name: "Tandai sudah dibayar", exact: true })).toBeEnabled()));
+    const paidResponses = pages.map((client) => client.waitForResponse((response) => response.request().method() === "POST" && response.url().includes("/service")));
+    await Promise.all(pages.map((client) => client.getByTestId("operation-detail").getByRole("button", { name: "Tandai sudah dibayar", exact: true }).click()));
+    expect(await Promise.all(paidResponses.map(async (response) => (await response).status()))).toEqual([200, 200]);
+
     const detailResponse = await pages[0].request.get(`/service/detail/${repairId}`);
     expect(detailResponse.status()).toBe(200);
     const detail = await detailResponse.json() as { data: { receipt: string; status: string; total: string } };
-    expect(detail.data).toMatchObject({ receipt, status: "selesai", total: "50000.00" });
+    expect(detail.data).toMatchObject({ receipt, status: "dibayar", total: "50000.00" });
     await pages[0].goto(`/kas-masuk?search=${encodeURIComponent(receipt)}`);
     const cashRows = pages[0].getByTestId("operation-list-cashIn").locator("tbody tr:visible");
     await expect(cashRows).toHaveCount(1);
