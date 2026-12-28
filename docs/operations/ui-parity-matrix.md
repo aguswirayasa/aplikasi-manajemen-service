@@ -32,7 +32,7 @@ The rehearsal and operational databases were not opened.
 | R3 | e2e/reports-print.spec.ts — dashboard refreshes its timestamp on the 30-second timer and preserves branch; accelerates only the browser timer and polls the server timestamp while cabang_id remains selected. |
 | R2 | e2e/reports-print.spec.ts — sale and service receipts stay shell-free in print media; covers both print routes at mobile/desktop widths in emulated print media. |
 | L1 | e2e/release.spec.ts — ten authenticated clients meet the local read latency target; covers health, authenticated reads, and ten-client local concurrency. |
-| U | Vitest evidence in tests/auth*.test.ts, tests/access.test.ts, tests/master*.test.ts, tests/sales.test.ts, tests/repairs.test.ts, tests/topups.test.ts, tests/finance.test.ts, tests/reports.test.ts, tests/report-parity.test.ts, tests/migration.test.ts, and tests/restore-check.test.ts. |
+| U | Vitest evidence in tests/auth*.test.ts, tests/access.test.ts, tests/master*.test.ts, tests/sales.test.ts, tests/repairs.test.ts, tests/topups.test.ts, tests/finance.test.ts, tests/reports.test.ts, tests/report-refund.test.ts, tests/migration.test.ts, and tests/restore-check.test.ts. |
 
 ## F01-F14 requirements
 
@@ -49,7 +49,7 @@ The rehearsal and operational databases were not opened.
 | F09 — customer refund and supplier return, optional reference/notes, stock/cash reversal | /retur/tambah type/reference/part/quantity/value/note; /retur detail and Hapus; /retur/detail/[id] | T1, U finance tests | PASS |
 | F10 — manual itemless receivable, total/DP edits, installments, history, payment edit/delete, and deletion | /piutang/tambah; /piutang detail/payment form/Hapus; /piutang/history/[id]; /piutang/detail/[id] | T1, T2, U finance tests | PASS |
 | F11 — permitted manual cash-in/out deletion and protected automatic source cash | /kas-masuk/tambah, /kas-keluar/tambah, list Hapus controls, source-linked rows | T1 directly checks protected sale, service, top-up, payment, refund, and wallet-refill rows alongside manual cash deletion; T2 checks manual cash-out pending/cancel/delete; U covers source-link invariants | PASS |
-| F12 — daily/monthly report, branch/date filters, semicolon CSV, and stock valuation | /laporan type/date/branch controls, Tampilkan, Unduh CSV; /laporan/export | R1, U reports/report-parity tests | PASS |
+| F12 — daily/monthly report, branch/date filters, semicolon CSV, and stock valuation | /laporan type/date/branch controls, Tampilkan, Unduh CSV; /laporan/export | R1, U reports/report-refund tests | PASS |
 | F13 — barcode camera/image scan, typed fallback, branch-aware lookup, and shell-free receipts | /sparepart and /penjualan/tambah scanners; scan API; sale/service print routes | W2, W4, T1, R2 | PARTIAL |
 | F14 — complete migration of records/text/snapshots, anomaly reporting, and target-schema parity | migration/inspection/reconcile CLIs and file-backed schema; no UI destination | U migration/restore/parity tests; production reconciliation is outside this audit | PARTIAL |
 
