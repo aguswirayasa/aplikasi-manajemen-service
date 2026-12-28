@@ -1,3 +1,4 @@
+import { APP_NAME } from "../brand";
 import { formatMoney } from "./money";
 import { prisma } from "./db";
 import { readScope, requireRole, type Actor } from "../../server/access";
@@ -240,7 +241,7 @@ export function renderReportCsv(
   meta: { branchName: string; from: string; to: string; generatedAt?: Date },
 ): string {
   const rows = [
-    csvRow(["LAPORAN KEUANGAN - J-SPAREPART"]),
+    csvRow([`LAPORAN KEUANGAN - ${APP_NAME.toUpperCase()}`]),
     csvRow(["Cabang", meta.branchName]),
     csvRow(["Periode", meta.from + " - " + meta.to]),
     csvRow(["Tgl Cetak", (meta.generatedAt ?? new Date()).toISOString()]),
