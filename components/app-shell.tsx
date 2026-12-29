@@ -48,7 +48,7 @@ type AppShellProps = { actor: Actor; children: ReactNode };
 type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
 type NavGroup = { label: string; items: NavItem[] };
 
-/** Teknisi only reach service and the master data it needs (pelanggan to edit, sparepart and jasa to view). */
+/** Teknisi only reach service and the master data it needs (pelanggan to add, sparepart and jasa to view). */
 const TECHNICIAN_PATHS = ["/service", "/pelanggan", "/sparepart", "/jasa"];
 
 const navGroups: NavGroup[] = [
