@@ -202,7 +202,7 @@ async function seedHistory(admin: Actor, password: string, now: number): Promise
           operationKey: key(),
         });
         later(daysAgo - 3, () => completeRepair(technician, { id: service.id, operationKey: key() }));
-        later(daysAgo - 6, () => payRepair(technician, { id: service.id, operationKey: key() }));
+        later(daysAgo - 6, () => payRepair(admin, { id: service.id, operationKey: key() }));
       }
 
       if ((day + index) % 4 === 1) {

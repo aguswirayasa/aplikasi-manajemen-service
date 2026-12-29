@@ -134,7 +134,7 @@ npx prisma migrate deploy
 | Peran | Akses |
 | --- | --- |
 | Admin | Semua menu |
-| Teknisi | Service di cabangnya, menambah dan mencari pelanggan, serta melihat sparepart dan jasa |
+| Teknisi | Service di cabangnya (tanpa mencatat pembayaran), menambah dan mencari pelanggan, serta melihat sparepart dan jasa |
 
 ## Perintah lain
 

@@ -175,7 +175,7 @@ export async function assertScopedBranch(tx: Tx, actor: Actor, branchId: number)
 }
 
 /** Teknisi only records, updates, completes, and marks service as paid; every other mutation is admin-only. */
-const TECHNICIAN_OPERATIONS = new Set(["repair.create", "repair.edit", "repair.complete", "repair.pay"]);
+const TECHNICIAN_OPERATIONS = new Set(["repair.create", "repair.edit", "repair.complete"]);
 
 export async function runOperation<T>(
   actor: Actor,
