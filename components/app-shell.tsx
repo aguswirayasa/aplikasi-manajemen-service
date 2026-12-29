@@ -128,7 +128,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
     <div className={`flex items-center gap-3 ${compact ? "px-5" : "px-6"}`}>
       <Image src="/images/logo.png" alt="" width={36} height={36} priority className="size-9 rounded-md object-contain" />
       <div className={compact ? "" : "min-w-0"}>
-        <p className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">J-Sparepart</p>
+        <p className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">Agus Phone Cell</p>
         <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-sidebar-foreground/55">Operations desk</p>
       </div>
     </div>
@@ -171,7 +171,7 @@ export function AppShell({ actor, children }: AppShellProps) {
           <SheetHeader className="border-b border-sidebar-border px-5 py-5 text-left">
             <Brand compact />
             <SheetTitle className="sr-only">Navigasi workspace</SheetTitle>
-            <SheetDescription className="sr-only">Navigasi utama J-Sparepart</SheetDescription>
+            <SheetDescription className="sr-only">Navigasi utama Agus Phone Cell</SheetDescription>
           </SheetHeader>
           <NavList actor={actor} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
           <div className="border-t border-sidebar-border p-3">

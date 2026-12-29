@@ -239,7 +239,7 @@ export function renderReportCsv(
   meta: { branchName: string; from: string; to: string; generatedAt?: Date },
 ): string {
   const rows = [
-    csvRow(["LAPORAN KEUANGAN - J-SPAREPART"]),
+    csvRow(["LAPORAN KEUANGAN - AGUS PHONE CELL"]),
     csvRow(["Cabang", meta.branchName]),
     csvRow(["Periode", meta.from + " - " + meta.to]),
     csvRow(["Tgl Cetak", (meta.generatedAt ?? new Date()).toISOString()]),
