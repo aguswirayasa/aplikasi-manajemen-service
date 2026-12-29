@@ -194,6 +194,7 @@ test("admin can use filters, CRUD, native constraints, scanner, and focus-safe f
   await page.reload();
   await expect(page.getByLabel("Cari user")).toHaveValue("Demo");
   await page.getByRole("link", { name: "Pelanggan", exact: true }).click();
+  await expect(page).toHaveURL(/\/pelanggan$/);
   await page.goBack();
   await expect(page).toHaveURL(/users\?search=Demo.*cabang_id=2/);
   await expect(page.getByLabel("Cabang").first()).toHaveValue("2");
