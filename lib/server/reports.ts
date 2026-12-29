@@ -1,3 +1,4 @@
+import { APP_NAME } from "../brand";
 import { formatMoney } from "./money";
 import { prisma } from "./db";
 import { readScope, requireRole, type Actor } from "../../server/access";
@@ -42,7 +43,8 @@ function parseDate(value: string): [number, number, number] {
   return result;
 }
 
-function boundary(value: string, offset: number): Date {
+/** Instant at which the given business date (plus `offset` days) starts in APP_TIMEZONE. */
+export function businessDayStart(value: string, offset: number): Date {
   const [year, month, day] = parseDate(value);
   const target = Date.UTC(year, month - 1, day + offset);
   const formatter = new Intl.DateTimeFormat("en-US", {
@@ -80,7 +82,7 @@ export async function getReport(actor: Actor, options: ReportOptions): Promise<R
   requireRole(actor, ["admin"]);
   const scope = readScope(actor, options.branchId);
   const branch = scope.branchId === null ? {} : { cabangId: scope.branchId };
-  const tanggal = { gte: boundary(options.from, 0), lt: boundary(options.to, 1) };
+  const tanggal = { gte: businessDayStart(options.from, 0), lt: businessDayStart(options.to, 1) };
   if (tanggal.gte >= tanggal.lt) throw new Error("Periode laporan tidak valid");
 
   const [sales, services, topUps, cashIn, cashOut, stock] = await Promise.all([
@@ -239,7 +241,7 @@ export function renderReportCsv(
   meta: { branchName: string; from: string; to: string; generatedAt?: Date },
 ): string {
   const rows = [
-    csvRow(["LAPORAN KEUANGAN - AGUS PHONE CELL"]),
+    csvRow([`LAPORAN KEUANGAN - ${APP_NAME.toUpperCase()}`]),
     csvRow(["Cabang", meta.branchName]),
     csvRow(["Periode", meta.from + " - " + meta.to]),
     csvRow(["Tgl Cetak", (meta.generatedAt ?? new Date()).toISOString()]),

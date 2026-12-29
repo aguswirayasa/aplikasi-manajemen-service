@@ -117,11 +117,11 @@ async function saveWork(actor: Actor, input: ReturnType<typeof normalize>, tx: T
     ? null
     : await tx.service.findUnique({ where: { id: input.id }, select: { id: true, noNota: true, cabangId: true, status: true } });
   if (input.id !== undefined && !current) notFound("Service tidak ditemukan");
-  if (current && current.status !== "proses" && current.status !== "selesai") {
+  if (current && current.status !== "proses" && current.status !== "selesai" && current.status !== "dibayar") {
     conflict("Status service tidak dapat diubah");
   }
-  if (current && actor.role !== "admin" && current.status === "selesai") {
-    forbidden("Service selesai hanya dapat diubah oleh admin");
+  if (current && actor.role !== "admin" && current.status !== "proses") {
+    forbidden("Service selesai atau dibayar hanya dapat diubah oleh admin");
   }
 
   const branchId = await resolveWriteBranch(tx, actor, current ? (input.branchId ?? current.cabangId) : input.branchId);
@@ -156,7 +156,6 @@ async function saveWork(actor: Actor, input: ReturnType<typeof normalize>, tx: T
 
   let serviceId: number;
   let receipt: string;
-  let previousStatus: "proses" | "selesai";
   if (current) {
     receipt = current.cabangId === branchId ? current.noNota : await allocateNota(tx, branchId, "SV");
     const oldParts = await tx.serviceSparepart.findMany({
@@ -186,7 +185,6 @@ async function saveWork(actor: Actor, input: ReturnType<typeof normalize>, tx: T
       select: { id: true },
     });
     serviceId = current.id;
-    previousStatus = current.status === "selesai" ? "selesai" : "proses";
   } else {
     receipt = await allocateNota(tx, branchId, "SV");
     const created = await tx.service.create({
@@ -210,7 +208,6 @@ async function saveWork(actor: Actor, input: ReturnType<typeof normalize>, tx: T
       select: { id: true },
     });
     serviceId = created.id;
-    previousStatus = "proses";
   }
 
   for (const line of input.parts) {
@@ -238,19 +235,19 @@ async function saveWork(actor: Actor, input: ReturnType<typeof normalize>, tx: T
     });
   }
 
-  if (previousStatus === "selesai") {
+  if (current?.status === "dibayar") {
     const cash = await tx.kasMasuk.findUnique({
       where: { serviceId },
       select: { id: true, origin: true },
     });
-    if (!cash || cash.origin !== "service") conflict("Kas service selesai belum memiliki tautan yang aman");
+    if (!cash || cash.origin !== "service") conflict("Kas service dibayar belum memiliki tautan yang aman");
     await tx.kasMasuk.update({
       where: { id: cash.id },
       data: {
         nominal: total,
         cabangId: branchId,
         userId: actor.id,
-        keterangan: "Service " + receipt + " (Selesai)",
+        keterangan: "Service " + receipt + " (Dibayar)",
       },
       select: { id: true },
     });
@@ -263,38 +260,49 @@ export async function saveRepair(actor: Actor, input: RepairInput): Promise<Repa
   return runOperation(actor, normalized.id === undefined ? "repair.create" : "repair.edit", normalized.operationKey, payloadOf(normalized), (tx) => saveWork(actor, normalized, tx));
 }
 
+/** Marks a service as finished. No cash is recorded until the service is paid. */
 export async function completeRepair(actor: Actor, input: { id: number; operationKey: string }): Promise<{ id: number; status: "selesai" }> {
   const id = positiveId(input.id, "Service");
   const key = operationKey(input.operationKey);
   return runOperation(actor, "repair.complete", key, { id }, async (tx) => {
-    const current = await tx.service.findUnique({ where: { id }, select: { id: true, noNota: true, cabangId: true, status: true, total: true } });
+    const current = await tx.service.findUnique({ where: { id }, select: { cabangId: true, status: true } });
     if (!current) notFound("Service tidak ditemukan");
     await assertScopedBranch(tx, actor, current.cabangId);
-    if (current.status === "selesai") {
-      const cash = await tx.kasMasuk.findUnique({ where: { serviceId: id }, select: { id: true, origin: true } });
-      if (!cash || cash.origin !== "service") conflict("Kas service selesai belum memiliki tautan yang aman");
-      return { id, status: "selesai" as const };
-    }
+    if (current.status === "selesai") return { id, status: "selesai" as const };
+    if (current.status === "dibayar") conflict("Service sudah dibayar");
     if (current.status !== "proses") conflict("Status service tidak dapat diselesaikan");
     const changed = await tx.service.updateMany({ where: { id, status: "proses" }, data: { status: "selesai" } });
-    if (changed.count !== 1) {
-      const latest = await tx.service.findUnique({ where: { id }, select: { status: true, total: true, noNota: true } });
-      if (!latest || latest.status !== "selesai") conflict("Service sedang diproses oleh transaksi lain");
-      const cash = await tx.kasMasuk.findUnique({ where: { serviceId: id }, select: { id: true, origin: true } });
-      if (!cash || cash.origin !== "service") conflict("Kas service selesai belum memiliki tautan yang aman");
-      return { id, status: "selesai" as const };
-    }
-    const existingCash = await tx.kasMasuk.findUnique({ where: { serviceId: id }, select: { id: true } });
-    if (existingCash) conflict("Service sudah memiliki kas penyelesaian");
+    if (changed.count !== 1) conflict("Service sedang diproses oleh transaksi lain");
+    return { id, status: "selesai" as const };
+  });
+}
+
+/** Marks a finished service as paid and records its cash-in exactly once. */
+export async function payRepair(actor: Actor, input: { id: number; operationKey: string }): Promise<{ id: number; status: "dibayar" }> {
+  const id = positiveId(input.id, "Service");
+  const key = operationKey(input.operationKey);
+  return runOperation(actor, "repair.pay", key, { id }, async (tx) => {
+    const current = await tx.service.findUnique({ where: { id }, select: { noNota: true, cabangId: true, status: true, total: true } });
+    if (!current) notFound("Service tidak ditemukan");
+    await assertScopedBranch(tx, actor, current.cabangId);
+    if (current.status === "dibayar") return { id, status: "dibayar" as const };
+    if (current.status === "proses") conflict("Selesaikan service sebelum menandai sudah dibayar");
+    if (current.status !== "selesai") conflict("Status service tidak dapat dibayar");
+    const existingCash = await tx.kasMasuk.count({
+      where: { OR: [{ serviceId: id }, { serviceId: null, sumber: "service", referensiId: id }] },
+    });
+    if (existingCash > 0) conflict("Service sudah memiliki catatan kas masuk");
+    const changed = await tx.service.updateMany({ where: { id, status: "selesai" }, data: { status: "dibayar" } });
+    if (changed.count !== 1) conflict("Service sedang diproses oleh transaksi lain");
     await createLinkedCashIn(tx, {
       branchId: current.cabangId,
       userId: actor.id,
       amount: current.total,
-      description: `Service ${current.noNota} (Selesai)`,
+      description: `Service ${current.noNota} (Dibayar)`,
       source: "service",
       sourceId: id,
     });
-    return { id, status: "selesai" as const };
+    return { id, status: "dibayar" as const };
   });
 }
 

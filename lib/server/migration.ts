@@ -1297,6 +1297,7 @@ function assertPreservedRows(sourcePath: string, targetPath: string, policy?: Mi
   try {
     source.defaultSafeIntegers(true);
     target.defaultSafeIntegers(true);
+    const paidServices = new Set((source.prepare("SELECT referensi_id FROM kas_masuk WHERE sumber = 'service' AND referensi_id IS NOT NULL").all() as Array<{ referensi_id: unknown }>).map((row) => String(row.referensi_id)));
     for (const table of LEGACY_TABLES) {
       const sourceColumns = source.prepare(`PRAGMA table_info(${quoteIdentifier(table)})`).all() as Array<{ name: string }>;
       const money = new Set(MONEY_COLUMNS[table] ?? []);
@@ -1317,7 +1318,9 @@ function assertPreservedRows(sourcePath: string, targetPath: string, policy?: Mi
             // The admin_teknisi_roles migration folds legacy kasir accounts into teknisi.
             const expected = timestampField
               ? normalizeTimestamp(sourceRow[column], timestampField)
-              : table === "user" && column === "role" && sourceRow[column] === "kasir" ? "teknisi" : sourceRow[column];
+              : table === "user" && column === "role" && sourceRow[column] === "kasir" ? "teknisi"
+              // The service_paid_status migration turns completed services with recorded cash into dibayar.
+              : table === "service" && column === "status" && sourceRow[column] === "selesai" && paidServices.has(String(sourceRow.id)) ? "dibayar" : sourceRow[column];
             if (canonicalValue(expected) !== canonicalValue(targetRow[column])) {
               throw new Error(`Snapshot mismatch at ${table}.${column} row ${String(sourceRow.id)}`);
             }

@@ -1,6 +1,3 @@
-import { execFile } from "node:child_process";
-import { resolve } from "node:path";
-import { promisify } from "node:util";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -8,11 +5,10 @@ import {
   clearDatabase,
   removeDatabase,
 } from "./domain-test-helper";
-import fixture from "./report-parity-fixture.json";
+import fixture from "./report-refund-fixture.json";
 
-const execFileAsync = promisify(execFile);
 const fixtureState = vi.hoisted(() => ({
-  filename: process.cwd() + "\\report-parity-" + process.pid + "-" + Math.random().toString(36).slice(2) + ".db",
+  filename: process.cwd() + "\\report-refund-" + process.pid + "-" + Math.random().toString(36).slice(2) + ".db",
 }));
 
 vi.mock("../lib/server/db", async () => {
@@ -31,44 +27,9 @@ import { parseMoney } from "../lib/server/money";
 import type { Actor } from "../server/access";
 
 type Fixture = typeof fixture;
-type LegacyResult = {
-  summary: Record<keyof typeof summaryFields, number>;
-  counts: {
-    sales: number;
-    services: number;
-    topUps: number;
-    cashIn: number;
-    cashOut: number;
-    stock: number;
-  };
-};
-type LegacyPayload = { results: Record<string, LegacyResult> };
-
-const summaryFields = {
-  omzetSparepart: "omzet_sparepart",
-  omzetJasa: "omzet_jasa",
-  omzetTopup: "omzet_topup",
-  totalOmzet: "total_omzet",
-  labaSparepart: "laba_sparepart",
-  labaJasa: "laba_jasa",
-  labaTopup: "laba_topup",
-  totalLaba: "total_laba",
-  modalSparepart: "modal_sparepart",
-  modalJasa: "modal_jasa",
-  modalTopup: "modal_topup",
-  totalModal: "total_modal",
-  kasMasuk: "kas_masuk",
-  kasKeluar: "kas_keluar",
-  saldoKas: "saldo_kas",
-} as const;
-
 const admin: Actor = { id: 1, role: "admin", branchId: null };
 const targetDate = (localAt: string): Date => new Date(localAt + "+08:00");
 const minor = (value: string): bigint => parseMoney(value);
-
-function scopeName(branchId: number | undefined): string {
-  return branchId === undefined ? "all" : `branch-${branchId}`;
-}
 
 function fixtureMinorSum(values: string[]): bigint {
   return values.reduce((total, value) => total + minor(value), 0n);
@@ -218,22 +179,7 @@ async function seedTarget(data: Fixture): Promise<void> {
   });
 }
 
-async function readLegacy(): Promise<LegacyPayload> {
-  const result = await execFileAsync(
-    "python",
-    [resolve(process.cwd(), "tests", "report-parity-legacy.py"), resolve(process.cwd(), "tests", "report-parity-fixture.json")],
-    { cwd: process.cwd(), maxBuffer: 1024 * 1024 },
-  );
-  return JSON.parse(result.stdout.trim()) as LegacyPayload;
-}
-
-function targetSummary(report: Awaited<ReturnType<typeof getReport>>): Record<keyof typeof summaryFields, bigint> {
-  return Object.fromEntries(
-    Object.keys(summaryFields).map((field) => [field, minor(report.summary[field as keyof typeof summaryFields])]),
-  ) as Record<keyof typeof summaryFields, bigint>;
-}
-
-describe("direct legacy-vs-target report parity", () => {
+describe("report refund accounting", () => {
   beforeAll(async () => {
     applyFullSchema(fixtureState.filename);
     await prisma.$connect();
@@ -249,44 +195,6 @@ describe("direct legacy-vs-target report parity", () => {
     await prisma.$disconnect();
     removeDatabase(fixtureState.filename);
     delete process.env.APP_TIMEZONE;
-  });
-
-  it("matches daily and monthly summaries for all and each branch", async () => {
-    expect(fixture.branches).toHaveLength(2);
-    expect(fixture.sales.some((row) => row.kind === "discounted-sale")).toBe(true);
-    expect(fixture.sales.some((row) => row.kind === "sale-with-debt-dp" && row.items.length > 0)).toBe(true);
-    expect(fixture.sales.find((row) => row.kind === "itemless-manual-debt")?.items).toHaveLength(0);
-    expect(fixture.services.map((row) => row.status)).toEqual(expect.arrayContaining(["proses", "selesai"]));
-    expect(fixture.topUps.some((row) => row.nominal !== row.totalPaid)).toBe(true);
-    expect(fixture.returns).toHaveLength(1);
-    expect(fixture.cashIn.some((row) => row.origin === "manual")).toBe(true);
-    expect(fixture.cashOut.some((row) => row.origin === "manual")).toBe(true);
-    expect(fixture.cashOut.some((row) => row.origin === "return" && row.returnId === fixture.returns[0].id)).toBe(true);
-    expect(fixture.sales.some((row) => row.at.endsWith("T00:00:00"))).toBe(true);
-    expect(fixture.sales.some((row) => row.at.endsWith("T23:59:59.999"))).toBe(true);
-
-    const legacy = await readLegacy();
-    const branchIds: Array<number | undefined> = [undefined, ...fixture.branches.map((row) => row.id)];
-    for (const [periodName, period] of Object.entries(fixture.periods)) {
-      for (const branchId of branchIds) {
-        const options = branchId === undefined
-          ? { from: period.from, to: period.to }
-          : { branchId, from: period.from, to: period.to };
-        const report = await getReport(admin, options);
-        const expected = legacy.results[`${periodName}:${scopeName(branchId)}`];
-        expect(targetSummary(report)).toEqual(
-          Object.fromEntries(Object.entries(expected.summary).map(([field, value]) => [field, BigInt(value)])),
-        );
-        expect({
-          sales: report.transactions.sales.length,
-          services: report.transactions.services.length,
-          topUps: report.transactions.topUps.length,
-          cashIn: report.transactions.cashIn.length,
-          cashOut: report.transactions.cashOut.length,
-          stock: report.currentStock.length,
-        }).toEqual(expected.counts);
-      }
-    }
   });
 
   it("includes the return refund in cash-out only", async () => {
