@@ -110,7 +110,7 @@ function stockBadge(stock: number) {
   return <Badge variant="outline">Tersedia · {stock}</Badge>;
 }
 
-function canWrite(actor: Actor, kind: MasterKind): boolean {
+function canCreate(actor: Actor, kind: MasterKind): boolean {
   return actor.role === "admin" || kind === "pelanggan";
 }
 
@@ -244,8 +244,8 @@ export function MasterPage({ actor, kind, data, branches, search, branchId }: Ma
   const [deletePending, startDelete] = useTransition();
   const details = metadata[kind];
   const Icon = details.icon;
-  const writable = canWrite(actor, kind);
-  const canDelete = actor.role === "admin";
+  const writable = canCreate(actor, kind);
+  const canManage = actor.role === "admin";
 
   function setField(key: string, value: string | boolean) { setForm((current) => ({ ...current, [key]: value })); }
 
@@ -369,9 +369,9 @@ export function MasterPage({ actor, kind, data, branches, search, branchId }: Ma
           <Separator />
           {data.items.length === 0 ? <EmptyState kind={kind} writable={writable} onCreate={openCreate} /> : <>
             <div className="hidden overflow-hidden rounded-lg border border-border md:block">
-              <Table><TableHeader><TableRow>{headers.map((header) => <TableHead key={header} className={header.includes("Harga") || header.includes("Saldo") || header.includes("Biaya") ? "text-right" : undefined}>{header}</TableHead>)}{writable ? <TableHead className="text-right">Aksi</TableHead> : null}</TableRow></TableHeader><TableBody>{data.items.map((item) => <TableRow key={String((item as { id: number }).id)}>{rowCells(kind, item, branches)}{writable ? <TableCell className="text-right"><div className="flex justify-end gap-1"><Button variant="ghost" size="icon" aria-label={`Edit ${itemName(kind, item)}`} onClick={() => openEdit(item)}><Edit3 aria-hidden="true" /></Button><Button variant="ghost" size="icon" aria-label={`Hapus ${itemName(kind, item)}`} onClick={() => openDelete(item)}><Trash2 aria-hidden="true" /></Button></div></TableCell> : null}</TableRow>)}</TableBody></Table>
+              <Table><TableHeader><TableRow>{headers.map((header) => <TableHead key={header} className={header.includes("Harga") || header.includes("Saldo") || header.includes("Biaya") ? "text-right" : undefined}>{header}</TableHead>)}{canManage ? <TableHead className="text-right">Aksi</TableHead> : null}</TableRow></TableHeader><TableBody>{data.items.map((item) => <TableRow key={String((item as { id: number }).id)}>{rowCells(kind, item, branches)}{canManage ? <TableCell className="text-right"><div className="flex justify-end gap-1"><Button variant="ghost" size="icon" aria-label={`Edit ${itemName(kind, item)}`} onClick={() => openEdit(item)}><Edit3 aria-hidden="true" /></Button><Button variant="ghost" size="icon" aria-label={`Hapus ${itemName(kind, item)}`} onClick={() => openDelete(item)}><Trash2 aria-hidden="true" /></Button></div></TableCell> : null}</TableRow>)}</TableBody></Table>
             </div>
-            <div className="flex flex-col gap-3 md:hidden">{data.items.map((item) => <MobileCard key={String((item as { id: number }).id)} kind={kind} item={item} branches={branches} onEdit={() => openEdit(item)} onDelete={() => openDelete(item)} canEdit={writable} canDelete={canDelete} />)}</div>
+            <div className="flex flex-col gap-3 md:hidden">{data.items.map((item) => <MobileCard key={String((item as { id: number }).id)} kind={kind} item={item} branches={branches} onEdit={() => openEdit(item)} onDelete={() => openDelete(item)} canEdit={canManage} canDelete={canManage} />)}</div>
           </>}
         </CardContent>
         <Pagination data={data} search={search} branchId={branchId} />

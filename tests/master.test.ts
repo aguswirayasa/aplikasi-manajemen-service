@@ -167,11 +167,13 @@ describe("role matrix and branch ownership", () => {
     await expect(deleteMaster(technician, kind, 999)).rejects.toBeInstanceOf(MasterConflictError);
   });
 
-  it("allows teknisi to add and edit customers only in their own branch", async () => {
+  it("allows teknisi to add but not edit customers, only in their own branch", async () => {
     const created = await saveCustomer(branchTechnician, { name: "Own Customer" });
     expect(created.id).toBeGreaterThan(0);
-    await expect(saveCustomer(branchTechnician, { id: created.id, name: "Updated" })).resolves.toMatchObject({ id: created.id });
-    await expect(saveCustomer(branchTechnician, { id: created.id, name: "Leak", branchId: 2 })).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(saveCustomer(branchTechnician, { id: created.id, name: "Updated" })).rejects.toMatchObject({ status: 403 });
+    await expect(prisma.pelanggan.findUnique({ where: { id: created.id } })).resolves.toMatchObject({ nama: "Own Customer" });
+    await expect(saveCustomer(branchTechnician, { name: "Leak", branchId: 2 })).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(saveCustomer(admin, { id: created.id, name: "Updated" })).resolves.toMatchObject({ id: created.id });
     await expect(deleteMaster(technician, "pelanggan", created.id)).rejects.toBeInstanceOf(MasterConflictError);
   });
 
@@ -188,7 +190,7 @@ describe("role matrix and branch ownership", () => {
 
   it("turns direct foreign IDs into not found", async () => {
     const foreign = await saveCustomer(foreignTechnician, { name: "Foreign" });
-    await expect(saveCustomer(branchTechnician, { id: foreign.id, name: "No leak" })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(saveCustomer(branchTechnician, { id: foreign.id, name: "No leak" })).rejects.toBeInstanceOf(MasterConflictError);
     await expect((await import("../lib/server/master")).lookupCustomers(branchTechnician, 2)).rejects.toBeInstanceOf(NotFoundError);
     await expect((await import("../lib/server/master")).lookupSpareparts(branchTechnician, 2)).rejects.toBeInstanceOf(NotFoundError);
     await expect(lookupSparepartByCode(branchTechnician, 2, "SP-1")).rejects.toBeInstanceOf(NotFoundError);

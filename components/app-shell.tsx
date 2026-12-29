@@ -50,7 +50,7 @@ type AppShellProps = { actor: Actor; children: ReactNode };
 type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
 type NavGroup = { label: string; items: NavItem[] };
 
-/** Teknisi only reach service and the master data it needs (pelanggan to edit, sparepart and jasa to view). */
+/** Teknisi only reach service and the master data it needs (pelanggan to add, sparepart and jasa to view). */
 const TECHNICIAN_PATHS = ["/service", "/pelanggan", "/sparepart", "/jasa"];
 
 const navGroups: NavGroup[] = [
@@ -131,7 +131,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
     <div className={`flex items-center gap-3 ${compact ? "px-5" : "px-6"}`}>
       <Image src="/images/agus-phone-logo.png" alt="" width={44} height={44} priority className="size-11 object-contain" />
       <div className={compact ? "" : "min-w-0"}>
-        <p className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">Agus Phone</p>
+        <p className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">{APP_NAME}</p>
         <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-sidebar-foreground/55">Service Ponsel</p>
       </div>
     </div>

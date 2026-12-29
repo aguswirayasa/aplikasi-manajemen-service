@@ -154,7 +154,7 @@ Bind parameters, reject quantity <=0 before executing, and keep the update in th
 | Delete sale/debt | Validate dependent returns first; restore item stock, remove linked cash/history/details and parent; reject dependent references requiring prior reversal |
 | Create/edit repair | Deduct parts at intake; on edit restore old parts then deduct new branch-valid parts; replace snapshots; sync completed cash entry |
 | Complete repair | Conditional `proses -> selesai`; no cash effect; repeat completion returns existing result |
-| Pay repair | Conditional `selesai -> dibayar`; create one linked cash-in; repeat payment returns existing result |
+| Pay repair | Admin only; conditional `selesai -> dibayar`; create one linked cash-in; repeat payment returns existing result |
 | Delete repair | Reverse stock and completed cash together; reject unresolvable dependencies |
 | Top-up create/edit/delete | Deduct cost; edit restores old cost then deducts new cost (including wallet/branch moves); sync cash; delete restores original cost |
 | Refill/correct wallet | Update wallet and typed cash-out/in effect together; positive refill uses cash-out, admin downward correction uses cash-in and cannot overdraw |

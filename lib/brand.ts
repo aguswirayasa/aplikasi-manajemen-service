@@ -1,1 +1,1 @@
-export const APP_NAME = "Agus Phone Service Ponsel";
+export const APP_NAME = "Agus Phone Cell";

@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({
 import { OperationFormPage, operationFormHref } from "../components/operation-form";
 import { DetailBody } from "../components/operations-list";
 import { Receipt } from "../components/receipt";
+import type { Actor } from "../server/access";
 
 const actor = { id: 1, role: "admin" as const, branchId: null };
 const lookups = {
@@ -47,8 +48,8 @@ describe("operation UI regressions", () => {
 
   it("offers payment only for finished service and prints it as paid only when dibayar", () => {
     const base = { id: 5, receipt: "S-5", date: null, customer: "Ani", phone: null, device: null, problem: null, technicianId: null, technicianName: null, total: "250.00", branchId: 1, branchName: "Pusat", totalJasa: "250.00", totalSparepart: "0.00", profitJasa: "250.00", profitSparepart: "0.00", parts: [], jasa: [] };
-    const button = (status: string, label: string) => {
-      const html = renderToStaticMarkup(<DetailBody kind="repairs" actor={actor} detail={{ ...base, status }} onDelete={() => {}} onComplete={() => {}} onRefresh={() => {}} />);
+    const button = (status: string, label: string, viewer: Actor = actor) => {
+      const html = renderToStaticMarkup(<DetailBody kind="repairs" actor={viewer} detail={{ ...base, status }} onDelete={() => {}} onComplete={() => {}} onRefresh={() => {}} />);
       return html.split("<button").find((part) => part.includes(label)) ?? "";
     };
     const enabled = (status: string, label: string) => button(status, label) !== "" && !/ disabled=""/.test(button(status, label));
@@ -56,6 +57,9 @@ describe("operation UI regressions", () => {
     expect([enabled("proses", "Selesaikan service"), enabled("proses", "Tandai sudah dibayar")]).toEqual([true, false]);
     expect([enabled("selesai", "Selesaikan service"), enabled("selesai", "Tandai sudah dibayar")]).toEqual([false, true]);
     expect([enabled("dibayar", "Selesaikan service"), enabled("dibayar", "Tandai sudah dibayar")]).toEqual([false, false]);
+    const technician: Actor = { id: 3, role: "teknisi", branchId: 1 };
+    expect(button("proses", "Selesaikan service", technician)).not.toBe("");
+    expect(button("selesai", "Tandai sudah dibayar", technician)).toBe("");
     expect(renderToStaticMarkup(<Receipt kind="service" data={{ ...base, status: "selesai" }} />)).toContain("Rp 250,00 · Sudah selesai");
     expect(renderToStaticMarkup(<Receipt kind="service" data={{ ...base, status: "dibayar" }} />)).toContain("Rp 0,00 · Sudah dibayar");
   });

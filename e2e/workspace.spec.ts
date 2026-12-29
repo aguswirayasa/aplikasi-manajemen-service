@@ -54,7 +54,7 @@ async function login(page: Page, username = "admin", password = "admin-password"
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Masuk" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(username === "technician" ? /\/service$/ : /\/dashboard$/);
 }
 
 async function hasTouchTarget(locator: Locator, minimum = 44) {
@@ -194,6 +194,7 @@ test("admin can use filters, CRUD, native constraints, scanner, and focus-safe f
   await page.reload();
   await expect(page.getByLabel("Cari user")).toHaveValue("Demo");
   await page.getByRole("link", { name: "Pelanggan", exact: true }).click();
+  await expect(page).toHaveURL(/\/pelanggan$/);
   await page.goBack();
   await expect(page).toHaveURL(/users\?search=Demo.*cabang_id=2/);
   await expect(page.getByLabel("Cabang").first()).toHaveValue("2");
@@ -406,7 +407,7 @@ test("admin completes create, update, and delete through every remaining master 
   await deleteItem(page, updatedWalletName);
 });
 
-test("teknisi is limited to service with read-only sparepart and scoped lookups", async ({ page }) => {
+test("teknisi is limited to service with read-only sparepart and scoped lookups", async ({ page, browser }) => {
   test.setTimeout(60_000);
   await login(page, "technician", "technician-password");
   await page.goto("/dashboard");
@@ -426,6 +427,22 @@ test("teknisi is limited to service with read-only sparepart and scoped lookups"
   await expect(page.getByTestId("add-sparepart")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Edit LCD Samsung A51/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Hapus LCD Samsung A51/ })).toHaveCount(0);
+
+  await page.goto("/pelanggan");
+  await expect(page.getByTestId("master-page-pelanggan")).toBeVisible();
+  await page.getByTestId("add-pelanggan").click();
+  await page.getByRole("dialog").getByLabel("Nama pelanggan").fill("Pelanggan Teknisi");
+  await page.getByRole("dialog").getByRole("button", { name: /Simpan/ }).click();
+  await expect(visibleItemName(page, "Pelanggan Teknisi")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(Edit|Hapus) / })).toHaveCount(0);
+  // Remove the new customer as admin so later paging counts stay unchanged.
+  const adminContext = await browser.newContext();
+  const adminPage = await adminContext.newPage();
+  await login(adminPage);
+  await adminPage.goto("/pelanggan");
+  await expect(adminPage.getByRole("button", { name: "Edit Pelanggan Teknisi" })).toBeVisible();
+  await deleteItem(adminPage, "Pelanggan Teknisi");
+  await adminContext.close();
 
   const foreignLookup = await page.request.get("/api/sparepart/2");
   expect(foreignLookup.status()).toBe(404);

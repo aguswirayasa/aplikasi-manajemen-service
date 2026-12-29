@@ -120,7 +120,7 @@ describe("repair mutations on a full file-backed SQLite schema", () => {
     expect(await prisma.sparepart.findUnique({ where: { id: 1 }, select: { stok: true } })).toEqual({ stok: 3 });
     expect(await prisma.kasMasuk.count()).toBe(0);
 
-    await expect(payRepair(cashier, { id: first.id, operationKey: "repair-pay-too-early" }))
+    await expect(payRepair(admin, { id: first.id, operationKey: "repair-pay-too-early" }))
       .rejects.toMatchObject({ code: "CONFLICT", status: 409 });
     await expect(completeRepair(cashier, { id: first.id, operationKey: "repair-complete" }))
       .resolves.toEqual({ id: first.id, status: "selesai" });
@@ -129,9 +129,14 @@ describe("repair mutations on a full file-backed SQLite schema", () => {
     expect(await prisma.service.findUnique({ where: { id: first.id }, select: { status: true } })).toEqual({ status: "selesai" });
     expect(await prisma.kasMasuk.count()).toBe(0);
 
-    await expect(payRepair(cashier, { id: first.id, operationKey: "repair-pay" }))
+    await expect(payRepair(cashier, { id: first.id, operationKey: "repair-pay-technician" }))
+      .rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
+    expect(await prisma.service.findUnique({ where: { id: first.id }, select: { status: true } })).toEqual({ status: "selesai" });
+    expect(await prisma.kasMasuk.count()).toBe(0);
+
+    await expect(payRepair(admin, { id: first.id, operationKey: "repair-pay" }))
       .resolves.toEqual({ id: first.id, status: "dibayar" });
-    await expect(payRepair(cashier, { id: first.id, operationKey: "repair-pay-again" }))
+    await expect(payRepair(admin, { id: first.id, operationKey: "repair-pay-again" }))
       .resolves.toEqual({ id: first.id, status: "dibayar" });
     await expect(completeRepair(cashier, { id: first.id, operationKey: "repair-complete-after-pay" }))
       .rejects.toMatchObject({ code: "CONFLICT", status: 409 });
@@ -239,7 +244,7 @@ describe("repair mutations on a full file-backed SQLite schema", () => {
       .toEqual({ pelanggan: "Admin Mengubah", total: 5_000_000n, status: "selesai" });
     expect(await prisma.kasMasuk.count()).toBe(0);
 
-    await payRepair(cashier, { id: first.id, operationKey: "completed-source-pay" });
+    await payRepair(admin, { id: first.id, operationKey: "completed-source-pay" });
     await expect(saveRepair(cashier, repairInput("cashier-paid-edit", { id: first.id })))
       .rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
     await saveRepair(admin, repairInput("admin-paid-edit", { id: first.id, technicianId: null }));
@@ -262,12 +267,12 @@ describe("repair mutations on a full file-backed SQLite schema", () => {
     const [left, right] = await Promise.all([
       runDomainWorker(fixture.filename, {
         command: "payRepair",
-        actor: cashier,
+        actor: admin,
         input: { id: first.id, operationKey: "race-pay-left" },
       }),
       runDomainWorker(fixture.filename, {
         command: "payRepair",
-        actor: cashier,
+        actor: admin,
         input: { id: first.id, operationKey: "race-pay-right" },
       }),
     ]);

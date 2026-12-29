@@ -225,7 +225,7 @@ function forbidden(message = "Anda tidak memiliki akses untuk mengubah data ini"
   throw new MasterConflictError(message, 403);
 }
 
-/** Teknisi may only add and edit pelanggan; every other master write, and any delete, is admin-only. */
+/** Teknisi may only add pelanggan (edits are rejected in saveCustomer); every other master write, and any delete, is admin-only. */
 function canWrite(actor: Actor, kind: MasterKind): void {
   if (kind !== "pelanggan" && actor.role !== "admin") forbidden();
 }
@@ -359,6 +359,7 @@ export async function saveCustomer(actor: Actor, input: SaveCustomerInput): Prom
   const phone = text(input.phone, "Nomor telepon", false);
   const address = text(input.address, "Alamat", false);
   const id = input.id === undefined ? undefined : positiveId(input.id, "Pelanggan");
+  if (id !== undefined && actor.role !== "admin") forbidden();
   try {
     return await prisma.$transaction(async (tx) => {
       if (id === undefined) {
@@ -372,7 +373,6 @@ export async function saveCustomer(actor: Actor, input: SaveCustomerInput): Prom
       }
       const current = await tx.pelanggan.findUnique({ where: { id }, select: { id: true, cabangId: true } });
       if (!current) throw new NotFoundError();
-      if (actor.role !== "admin" && current.cabangId !== actor.branchId) throw new NotFoundError();
       const cabangId = input.branchId === undefined ? current.cabangId : writeBranch(actor, input.branchId);
       if (input.branchId !== undefined) await ensureActiveBranch(tx, cabangId);
       const updated = await tx.pelanggan.update({

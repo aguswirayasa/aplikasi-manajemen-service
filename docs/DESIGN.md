@@ -1,8 +1,8 @@
-# Agus Phone Service Ponsel Design System
+# Agus Phone Cell Design System
 
 ## Product intent
 
-Agus Phone Service Ponsel is an operational SaaS workspace for phone repair shops. The interface prioritizes quick scanning, safe money and stock actions, and confidence during cashier and technician workflows. Marine Teal Tech is the single visual language; templates keep their existing routes, form names, HTMX contracts, and print behavior.
+Agus Phone Cell is an operational SaaS workspace for phone repair shops. The interface prioritizes quick scanning, safe money and stock actions, and confidence during cashier and technician workflows. Marine Teal Tech is the single visual language; templates keep their existing routes, form names, HTMX contracts, and print behavior.
 
 ## Foundation
 
